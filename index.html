@@ -1,0 +1,3844 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cyfrowy Planner Kolumnowy (100% Offline)</title>
+    <style>
+        /* Zmienne kolorystyczne - Motyw Ciemny (Domyślny) */
+        :root {
+            --bg-main: #0f172a;
+            --bg-header: #1e293b;
+            --bg-subbar: #162032;
+            --bg-col: #1e293b;
+            --bg-col-header: #263349;
+            --bg-card: #334155;
+            --bg-card-hover: #3e4f69;
+            --bg-input: #0f172a;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: #334155;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --accent-soft: rgba(59, 130, 246, 0.15);
+            --danger: #ef4444;
+            --danger-soft: rgba(239, 68, 68, 0.2);
+            --success: #10b981;
+            --warning-bg: rgba(245, 158, 11, 0.15);
+            --warning-text: #fcd34d;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -2px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Zmienne kolorystyczne - Motyw Jasny */
+        body.light-mode {
+            --bg-main: #f1f5f9;
+            --bg-header: #ffffff;
+            --bg-subbar: #f8fafc;
+            --bg-col: #ffffff;
+            --bg-col-header: #f8fafc;
+            --bg-card: #ffffff;
+            --bg-card-hover: #f8fafc;
+            --bg-input: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --accent: #2563eb;
+            --accent-hover: #1d4ed8;
+            --accent-soft: #eff6ff;
+            --danger: #e11d48;
+            --danger-soft: #ffe4e6;
+            --success: #059669;
+            --warning-bg: #fffbeb;
+            --warning-text: #92400e;
+            --shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: background-color 0.25s, color 0.25s;
+        }
+
+        /* Pasek górny */
+        header {
+            background-color: var(--bg-header);
+            border-bottom: 1px solid var(--border-color);
+            padding: 10px 20px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            box-shadow: var(--shadow);
+            z-index: 15;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand-icon {
+            background-color: var(--accent);
+            color: #ffffff;
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 19px;
+            box-shadow: 0 2px 8px rgba(59, 130, 246, 0.4);
+        }
+
+        .brand-title {
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .brand-subtitle {
+            font-size: 11.5px;
+            color: var(--text-muted);
+        }
+
+        /* Nawigacja datami */
+        .nav-controls {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            background-color: var(--bg-col);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            padding: 7px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.15s;
+            font-family: inherit;
+        }
+
+        .btn:hover {
+            border-color: var(--accent);
+            background-color: var(--bg-card-hover);
+        }
+
+        .btn-primary {
+            background-color: var(--accent);
+            color: #ffffff;
+            border-color: var(--accent);
+        }
+
+        .btn-primary:hover {
+            background-color: var(--accent-hover);
+            border-color: var(--accent-hover);
+        }
+
+        .btn-danger {
+            background-color: var(--danger);
+            color: #ffffff;
+            border-color: var(--danger);
+        }
+
+        .btn-danger:hover {
+            opacity: 0.92;
+            border-color: var(--danger);
+            background-color: var(--danger);
+        }
+
+        .btn-sm {
+            padding: 4px 9px;
+            font-size: 12px;
+        }
+
+        /* Klikalny zakres dat z ukrytym pickerem */
+        .range-picker-wrap {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .range-badge {
+            font-size: 13px;
+            font-weight: 600;
+            padding: 7px 12px;
+            border-radius: 8px;
+            background-color: var(--accent-soft);
+            color: var(--accent);
+            border: 1px solid var(--border-color);
+            min-width: 185px;
+            text-align: center;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            font-family: inherit;
+            transition: all 0.15s;
+        }
+
+        .range-badge:hover {
+            border-color: var(--accent);
+            filter: brightness(1.08);
+        }
+
+        body:not(.light-mode) .range-badge {
+            color: #93c5fd;
+        }
+
+        .hidden-date-picker {
+            position: absolute;
+            opacity: 0;
+            width: 1px;
+            height: 1px;
+            bottom: 0;
+            left: 50%;
+            pointer-events: none;
+        }
+
+        /* Przełącznik liczby dni (3d / 5d / 7d) */
+        .view-switcher {
+            display: inline-flex;
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 2px;
+            gap: 2px;
+        }
+
+        .view-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 5px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s;
+            font-family: inherit;
+        }
+
+        .view-btn:hover {
+            color: var(--text-main);
+        }
+
+        .view-btn.active {
+            background-color: var(--accent);
+            color: #ffffff;
+        }
+
+        .action-controls {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            flex-wrap: wrap;
+        }
+
+        /* Wyszukiwarka zadań */
+        .search-container {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .search-input {
+            background-color: var(--bg-input);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 7px 26px 7px 30px;
+            font-size: 13px;
+            width: 195px;
+            outline: none;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+
+        .search-input:focus {
+            border-color: var(--accent);
+            width: 255px;
+            box-shadow: 0 0 0 2px var(--accent-soft);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 9px;
+            font-size: 13px;
+            color: var(--text-muted);
+            pointer-events: none;
+        }
+
+        .search-clear-btn {
+            position: absolute;
+            right: 7px;
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 13px;
+            display: none;
+        }
+
+        .search-clear-btn:hover {
+            color: var(--danger);
+        }
+
+        .search-dropdown {
+            position: absolute;
+            top: calc(100% + 6px);
+            right: 0;
+            width: min(390px, 92vw);
+            max-height: 400px;
+            background-color: var(--bg-header);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.45);
+            overflow-y: auto;
+            z-index: 60;
+            display: none;
+            flex-direction: column;
+            padding: 6px;
+        }
+
+        .search-result-item {
+            padding: 8px 10px;
+            border-radius: 6px;
+            border: 1px solid transparent;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            transition: background-color 0.15s;
+        }
+
+        .search-result-item:hover {
+            background-color: var(--bg-card-hover);
+            border-color: var(--accent);
+        }
+
+        .divider {
+            width: 1px;
+            height: 22px;
+            background-color: var(--border-color);
+            margin: 0 2px;
+        }
+
+        .badge-count {
+            background-color: var(--danger);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 1px 6px;
+            border-radius: 999px;
+            margin-left: 2px;
+        }
+
+        .badge-count.zero {
+            background-color: var(--border-color);
+            color: var(--text-muted);
+        }
+
+        /* Pasek filtrów kategorii, priorytetów i statusu kopii */
+        .filter-bar {
+            background-color: var(--bg-subbar);
+            border-bottom: 1px solid var(--border-color);
+            padding: 6px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            z-index: 12;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .filter-pill {
+            background-color: var(--bg-col);
+            color: var(--text-muted);
+            border: 1px solid var(--border-color);
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 11.5px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.15s;
+            font-family: inherit;
+        }
+
+        .filter-pill:hover {
+            color: var(--text-main);
+            border-color: var(--accent);
+        }
+
+        .filter-pill.active {
+            background-color: var(--accent);
+            color: #ffffff;
+            border-color: var(--accent);
+        }
+
+        .status-meta {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 11.5px;
+            color: var(--text-muted);
+        }
+
+        .backup-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.15s;
+        }
+
+        .backup-status:hover {
+            background-color: var(--accent-soft);
+            color: var(--text-main);
+        }
+
+        .backup-status.warn {
+            background-color: var(--warning-bg);
+            color: var(--warning-text);
+            font-weight: 600;
+        }
+
+        .shortcuts-hint {
+            font-size: 11px;
+            color: var(--text-muted);
+            cursor: help;
+            padding: 2px 6px;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+        }
+
+        /* Główny obszar roboczy */
+        .workspace {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .columns-container {
+            flex: 1;
+            display: flex;
+            overflow-x: auto;
+            padding: 14px 16px;
+            gap: 12px;
+            align-items: stretch;
+        }
+
+        /* Kolumna dnia */
+        .day-column {
+            flex: 1;
+            min-width: 245px;
+            max-width: 380px;
+            background-color: var(--bg-col);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            transition: border-color 0.2s, transform 0.15s;
+        }
+
+        .day-column.today {
+            border: 2px solid var(--accent);
+        }
+
+        .day-column.drag-over {
+            border: 2px dashed var(--accent);
+            background-color: var(--accent-soft);
+        }
+
+        /* Nagłówek kolumny */
+        .col-header {
+            background-color: var(--bg-col-header);
+            border-bottom: 1px solid var(--border-color);
+            padding: 10px 38px 9px;
+            text-align: center;
+            position: relative;
+        }
+
+        .day-column.today .col-header {
+            background-color: var(--accent);
+            color: #ffffff;
+        }
+
+        .col-date {
+            font-size: 14.5px;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            padding-bottom: 3px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+            margin-bottom: 3px;
+        }
+
+        .day-column.today .col-date {
+            border-bottom-color: rgba(255, 255, 255, 0.3);
+        }
+
+        .col-daymeta {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .col-dayname {
+            font-size: 12.5px;
+            font-weight: 600;
+            text-transform: lowercase;
+            opacity: 0.9;
+        }
+
+        .col-progress-pill {
+            font-size: 10.5px;
+            font-weight: 700;
+            padding: 1px 6px;
+            border-radius: 999px;
+            background-color: rgba(148, 163, 184, 0.18);
+            color: var(--text-muted);
+        }
+
+        .col-progress-pill.all-done {
+            background-color: rgba(16, 185, 129, 0.22);
+            color: var(--success);
+        }
+
+        .day-column.today .col-progress-pill {
+            background-color: rgba(255, 255, 255, 0.22);
+            color: #ffffff;
+        }
+
+        .col-progress-track {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 3px;
+            background-color: rgba(148, 163, 184, 0.15);
+        }
+
+        .col-progress-fill {
+            height: 100%;
+            background-color: var(--success);
+            transition: width 0.25s ease;
+        }
+
+        .day-column.today .col-progress-fill {
+            background-color: #bbf7d0;
+        }
+
+        .col-header-btn {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 26px;
+            height: 26px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-col);
+            color: var(--text-main);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.15s;
+        }
+
+        .col-add-btn {
+            right: 8px;
+            font-size: 16px;
+        }
+
+        .col-sort-btn {
+            left: 8px;
+            font-size: 12px;
+            opacity: 0.72;
+        }
+
+        .col-header-btn:hover {
+            background-color: var(--accent);
+            color: #fff;
+            border-color: var(--accent);
+            opacity: 1;
+        }
+
+        .day-column.today .col-header-btn {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: #fff;
+            border-color: rgba(255, 255, 255, 0.4);
+        }
+
+        .day-column.today .col-header-btn:hover {
+            background-color: #fff;
+            color: var(--accent);
+        }
+
+        /* Lista zadań w kolumnie */
+        .task-list {
+            flex: 1;
+            padding: 10px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        /* Szybkie dodawanie inline u dołu kolumny */
+        .quick-add-bar {
+            padding: 8px 10px;
+            border-top: 1px solid var(--border-color);
+            background-color: var(--bg-col-header);
+            display: flex;
+            gap: 6px;
+        }
+
+        .quick-add-input {
+            flex: 1;
+            min-width: 0;
+            background-color: var(--bg-input);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 6px 9px;
+            font-size: 12.5px;
+            font-family: inherit;
+            outline: none;
+            transition: border-color 0.15s;
+        }
+
+        .quick-add-input:focus {
+            border-color: var(--accent);
+        }
+
+        .quick-add-input::placeholder {
+            color: var(--text-muted);
+            opacity: 0.8;
+        }
+
+        .empty-state {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            font-size: 12px;
+            border: 1px dashed var(--border-color);
+            border-radius: 8px;
+            padding: 18px;
+            text-align: center;
+            opacity: 0.75;
+        }
+
+        /* Karta zadania */
+        .task-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 10px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+            cursor: grab;
+            transition: all 0.15s;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            position: relative;
+        }
+
+        .task-card:hover {
+            border-color: var(--accent);
+            background-color: var(--bg-card-hover);
+            transform: translateY(-1px);
+        }
+
+        .task-card:active {
+            cursor: grabbing;
+        }
+
+        .task-card.priority-high {
+            border-left: 4px solid var(--danger);
+        }
+
+        .task-card.priority-normal {
+            border-left: 4px solid var(--accent);
+        }
+
+        .task-card.priority-low {
+            border-left: 4px solid var(--text-muted);
+        }
+
+        /* Wyróżnienie zadania po przeskoku z wyszukiwarki */
+        .task-card.search-highlight {
+            border-color: #f59e0b !important;
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.35);
+            animation: highlight-pulse 1.8s ease-out;
+        }
+
+        @keyframes highlight-pulse {
+            0% { transform: scale(1.03); box-shadow: 0 0 0 6px rgba(245, 158, 11, 0.55); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+        }
+
+        /* Sekcja zwijanych zadań zakończonych */
+        .completed-section {
+            margin-top: 8px;
+            border-top: 1px dashed var(--border-color);
+            padding-top: 6px;
+        }
+
+        .completed-toggle-btn {
+            width: 100%;
+            background-color: rgba(148, 163, 184, 0.08);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 11.5px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            transition: all 0.15s;
+            font-family: inherit;
+        }
+
+        .completed-toggle-btn:hover {
+            background-color: rgba(148, 163, 184, 0.16);
+            color: var(--text-main);
+        }
+
+        .completed-list {
+            margin-top: 6px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .task-card.dragging {
+            opacity: 0.4;
+            transform: scale(0.97);
+            border: 1px dashed var(--accent);
+        }
+
+        .task-card.drop-above {
+            border-top: 3px solid var(--accent);
+        }
+
+        .task-card.drop-below {
+            border-bottom: 3px solid var(--accent);
+        }
+
+        .drag-handle {
+            color: var(--text-muted);
+            cursor: grab;
+            font-size: 14px;
+            line-height: 1;
+            padding: 2px 3px;
+            user-select: none;
+            opacity: 0.6;
+        }
+
+        .task-card:hover .drag-handle {
+            opacity: 1;
+            color: var(--accent);
+        }
+
+        .task-main {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+        }
+
+        .task-checkbox {
+            margin-top: 3px;
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+            accent-color: var(--accent);
+            flex-shrink: 0;
+        }
+
+        .task-text {
+            flex: 1;
+            font-size: 13.5px;
+            line-height: 1.4;
+            word-break: break-word;
+            white-space: pre-wrap;
+        }
+
+        .task-card.completed .task-text {
+            text-decoration: line-through;
+            color: var(--text-muted);
+            opacity: 0.75;
+        }
+
+        .task-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 4px;
+            margin-top: 2px;
+            padding-left: 24px;
+            flex-wrap: wrap;
+        }
+
+        .tag {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 4px;
+            text-transform: uppercase;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+        }
+
+        .tag-high {
+            background-color: var(--danger-soft);
+            color: #fca5a5;
+        }
+        body.light-mode .tag-high {
+            color: var(--danger);
+        }
+
+        .tag-overdue {
+            background-color: var(--danger);
+            color: #ffffff;
+            font-weight: 800;
+            animation: pulse-overdue 2s infinite ease-in-out;
+        }
+
+        @keyframes pulse-overdue {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.75; }
+        }
+
+        /* Animacja i styl przypomnienia o godzinie */
+        .task-card.alarm-ringing {
+            border: 2px solid #f59e0b !important;
+            box-shadow: 0 0 15px rgba(245, 158, 11, 0.5);
+            animation: pulse-alarm 1s infinite ease-in-out;
+        }
+
+        @keyframes pulse-alarm {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+
+        .tag-time {
+            background-color: rgba(245, 158, 11, 0.2);
+            color: #fbbf24;
+        }
+        body.light-mode .tag-time {
+            background-color: #fef3c7;
+            color: #d97706;
+        }
+
+        .tag-recurrence {
+            background-color: rgba(59, 130, 246, 0.2);
+            color: #60a5fa;
+        }
+        body.light-mode .tag-recurrence {
+            background-color: #dbeafe;
+            color: #1d4ed8;
+        }
+
+        /* Baner aktywnego alarmu na górze ekranu */
+        .alarm-banner {
+            background: linear-gradient(90deg, #d97706, #f59e0b);
+            color: #ffffff;
+            padding: 10px 20px;
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            font-weight: 700;
+            font-size: 14px;
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
+            z-index: 40;
+        }
+
+        .alarm-banner.active {
+            display: flex;
+        }
+
+        .tag-low {
+            background-color: rgba(148, 163, 184, 0.2);
+            color: var(--text-muted);
+        }
+
+        /* Sekcja podzadań (Subtasks / Checklista) */
+        .subtasks-container {
+            margin-top: 4px;
+            padding-top: 6px;
+            border-top: 1px dashed var(--border-color);
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .subtask-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 5px;
+            font-size: 12px;
+            color: var(--text-main);
+            padding: 3px 5px;
+            border-radius: 4px;
+            border: 1px solid transparent;
+            background-color: rgba(0, 0, 0, 0.12);
+            transition: background-color 0.15s, border-color 0.15s, opacity 0.15s;
+        }
+
+        .subtask-item:hover {
+            background-color: rgba(59, 130, 246, 0.14);
+        }
+
+        body.light-mode .subtask-item {
+            background-color: rgba(0, 0, 0, 0.04);
+        }
+
+        body.light-mode .subtask-item:hover {
+            background-color: rgba(37, 99, 235, 0.08);
+        }
+
+        .subtask-item.completed .subtask-label span {
+            text-decoration: line-through;
+            color: var(--text-muted);
+            opacity: 0.75;
+        }
+
+        .subtask-item.dragging,
+        .modal-subtask-row.dragging {
+            opacity: 0.4;
+            border: 1px dashed var(--accent);
+        }
+
+        .subtask-item.drop-above,
+        .modal-subtask-row.drop-above {
+            border-top: 2px solid var(--accent);
+        }
+
+        .subtask-item.drop-below,
+        .modal-subtask-row.drop-below {
+            border-bottom: 2px solid var(--accent);
+        }
+
+        .subtask-label {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            align-items: flex-start;
+            gap: 6px;
+            cursor: pointer;
+            word-break: break-word;
+        }
+
+        .subtask-drag-handle {
+            color: var(--text-muted);
+            cursor: grab;
+            font-size: 11px;
+            line-height: 1.4;
+            padding: 0 2px;
+            user-select: none;
+            opacity: 0.5;
+            flex-shrink: 0;
+        }
+
+        .subtask-item:hover .subtask-drag-handle,
+        .modal-subtask-row:hover .subtask-drag-handle {
+            opacity: 1;
+            color: var(--accent);
+        }
+
+        .subtask-drag-handle:active {
+            cursor: grabbing;
+        }
+
+        .subtask-actions {
+            display: flex;
+            align-items: center;
+            gap: 1px;
+            opacity: 0;
+            transition: opacity 0.15s;
+            flex-shrink: 0;
+        }
+
+        .subtask-item:hover .subtask-actions,
+        .subtask-item:focus-within .subtask-actions {
+            opacity: 1;
+        }
+
+        .subtask-move-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 1px 3px;
+            border-radius: 3px;
+            font-size: 10px;
+            line-height: 1;
+            font-family: inherit;
+        }
+
+        .subtask-move-btn:hover:not(:disabled) {
+            background-color: rgba(148, 163, 184, 0.25);
+            color: var(--text-main);
+        }
+
+        .subtask-move-btn:disabled,
+        .icon-btn:disabled {
+            opacity: 0.25;
+            cursor: default;
+        }
+
+        .subtask-checkbox {
+            margin-top: 1px;
+            width: 14px;
+            height: 14px;
+            cursor: pointer;
+            accent-color: var(--accent);
+            flex-shrink: 0;
+        }
+
+        .subtask-progress-bar {
+            height: 4px;
+            width: 100%;
+            background-color: rgba(148, 163, 184, 0.2);
+            border-radius: 999px;
+            overflow: hidden;
+            margin-top: 2px;
+        }
+
+        .subtask-progress-fill {
+            height: 100%;
+            background-color: var(--success);
+            transition: width 0.2s ease;
+        }
+
+        .subtask-badge {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            padding: 1px 5px;
+            border-radius: 4px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-col);
+        }
+
+        .subtask-input-row {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 6px;
+        }
+
+        .modal-subtask-row {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 6px;
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            transition: border-color 0.15s, opacity 0.15s;
+        }
+
+        .modal-subtask-edit {
+            flex: 1;
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-main);
+            font-size: 13px;
+            font-family: inherit;
+            padding: 3px 5px;
+            border-radius: 4px;
+            outline: none;
+        }
+
+        .modal-subtask-edit:focus {
+            background-color: var(--bg-input);
+            border-color: var(--accent);
+        }
+
+        .task-actions {
+            display: flex;
+            gap: 2px;
+            opacity: 0.65;
+            transition: opacity 0.15s;
+            margin-left: auto;
+        }
+
+        .task-card:hover .task-actions {
+            opacity: 1;
+        }
+
+        .icon-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 3px 5px;
+            border-radius: 4px;
+            font-size: 13px;
+            font-family: inherit;
+        }
+
+        .icon-btn:hover {
+            background-color: rgba(148, 163, 184, 0.2);
+            color: var(--text-main);
+        }
+
+        .icon-btn.delete:hover {
+            color: var(--danger);
+        }
+
+        /* Wysuwany panel boczny - Zadania bez terminu */
+        .backlog-drawer {
+            width: min(360px, 100vw);
+            background-color: var(--bg-header);
+            border-left: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            position: absolute;
+            right: 0;
+            top: 0;
+            bottom: 0;
+            z-index: 25;
+            box-shadow: -4px 0 15px rgba(0, 0, 0, 0.3);
+            transform: translateX(100%);
+            transition: transform 0.25s ease-in-out;
+        }
+
+        .backlog-drawer.open {
+            transform: translateX(0);
+        }
+
+        .drawer-header {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-weight: 700;
+            font-size: 15px;
+        }
+
+        .drawer-tip {
+            background-color: var(--warning-bg);
+            color: var(--warning-text);
+            padding: 10px 14px;
+            font-size: 12px;
+            border-bottom: 1px solid var(--border-color);
+            line-height: 1.4;
+        }
+
+        .drawer-footer {
+            padding: 12px 16px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        /* Okna modalne (Dodawanie / Edycja / Potwierdzenie / Import) */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(0, 0, 0, 0.65);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            padding: 16px;
+        }
+
+        .modal-backdrop.active {
+            display: flex;
+        }
+
+        .modal-box {
+            background-color: var(--bg-header);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            width: 100%;
+            max-width: 460px;
+            max-height: 92vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-header {
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-weight: 700;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .modal-body {
+            padding: 16px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 13px;
+            overflow-y: auto;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+        }
+
+        .form-control {
+            width: 100%;
+            background-color: var(--bg-input);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 9px 11px;
+            font-size: 13.5px;
+            font-family: inherit;
+            outline: none;
+        }
+
+        .form-control:focus {
+            border-color: var(--accent);
+        }
+
+        .form-help {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 4px;
+            line-height: 1.35;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 4px;
+            flex-wrap: wrap;
+        }
+
+        /* Dymek powiadomienia (Toast) z opcją Cofnij */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background-color: #1e293b;
+            color: #ffffff;
+            border: 1px solid #475569;
+            padding: 10px 16px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 600;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.45);
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.25s;
+            z-index: 100;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            max-width: 92vw;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+            pointer-events: auto;
+        }
+
+        .toast-undo-btn {
+            background-color: var(--accent);
+            color: #ffffff;
+            border: none;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: inherit;
+            display: none;
+        }
+
+        .toast-undo-btn:hover {
+            background-color: var(--accent-hover);
+        }
+
+        /* Paski przewijania */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.3);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.5);
+        }
+
+        /* Style do druku */
+        @media print {
+            @page {
+                size: landscape;
+                margin: 10mm;
+            }
+
+            body {
+                background: #ffffff !important;
+                color: #0f172a !important;
+                height: auto !important;
+                overflow: visible !important;
+            }
+
+            header .action-controls,
+            header .nav-controls button:not(.range-badge),
+            header .view-switcher,
+            .filter-bar,
+            .alarm-banner,
+            .backlog-drawer,
+            .modal-backdrop,
+            .toast,
+            .col-header-btn,
+            .quick-add-bar,
+            .task-actions,
+            .drag-handle,
+            .subtask-drag-handle,
+            .subtask-actions {
+                display: none !important;
+            }
+
+            header {
+                background: #ffffff !important;
+                border-bottom: 2px solid #cbd5e1 !important;
+                box-shadow: none !important;
+                padding: 6px 0 !important;
+                margin-bottom: 8px;
+            }
+
+            .range-badge {
+                background: transparent !important;
+                color: #0f172a !important;
+                border: none !important;
+                font-size: 15px !important;
+            }
+
+            .workspace {
+                overflow: visible !important;
+            }
+
+            .columns-container {
+                display: grid !important;
+                grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)) !important;
+                overflow: visible !important;
+                padding: 0 !important;
+                gap: 6px !important;
+            }
+
+            .day-column {
+                min-width: 0 !important;
+                max-width: none !important;
+                background: #ffffff !important;
+                border: 1px solid #94a3b8 !important;
+                box-shadow: none !important;
+                break-inside: avoid;
+            }
+
+            .col-header {
+                background: #f1f5f9 !important;
+                color: #0f172a !important;
+                padding: 6px 4px !important;
+            }
+
+            .day-column.today .col-header {
+                background: #dbeafe !important;
+                color: #1e3a8a !important;
+            }
+
+            .task-list {
+                overflow: visible !important;
+                padding: 6px !important;
+            }
+
+            .task-card {
+                background: #ffffff !important;
+                color: #0f172a !important;
+                border: 1px solid #cbd5e1 !important;
+                box-shadow: none !important;
+                padding: 6px !important;
+                break-inside: avoid;
+            }
+
+            .subtask-item {
+                background: #f8fafc !important;
+                color: #0f172a !important;
+            }
+
+            .task-footer {
+                padding-left: 0 !important;
+            }
+        }
+    </style>
+</head>
+<body id="appBody">
+
+    <!-- Pasek Nawigacji Górnej -->
+    <header>
+        <div class="brand">
+            <div class="brand-icon">📅</div>
+            <div>
+                <div class="brand-title">Kalendarz Zadań</div>
+                <div class="brand-subtitle">100% Offline • Zapis automatyczny</div>
+            </div>
+        </div>
+
+        <!-- Nawigacja po tygodniach / dniach -->
+        <div class="nav-controls">
+            <button type="button" onclick="changePeriod(-1)" class="btn" title="Poprzedni okres">◀ Poprzedni</button>
+            <button type="button" onclick="goToToday()" class="btn" title="Wróć do dzisiaj (klawisz T)">Dzisiaj</button>
+            <button type="button" onclick="changePeriod(1)" class="btn" title="Następny okres">Następny ▶</button>
+
+            <div class="range-picker-wrap">
+                <button type="button" id="currentRangeLabel" class="range-badge" onclick="openQuickDatePicker()" title="Kliknij, aby przeskoczyć do dowolnej daty">
+                    Ładowanie...
+                </button>
+                <input type="date" id="quickDatePicker" class="hidden-date-picker" onchange="handleQuickDatePick(event)">
+            </div>
+
+            <div class="view-switcher" role="group" aria-label="Liczba wyświetlanych dni">
+                <button type="button" class="view-btn" data-days="3" onclick="setDaysToShow(3)" title="Widok 3 dni">3d</button>
+                <button type="button" class="view-btn" data-days="5" onclick="setDaysToShow(5)" title="Tydzień roboczy (Pn–Pt)">5d</button>
+                <button type="button" class="view-btn" data-days="7" onclick="setDaysToShow(7)" title="Pełny tydzień (7 dni)">7d</button>
+            </div>
+        </div>
+
+        <!-- Przyciski akcji i Kopii Zapasowej -->
+        <div class="action-controls">
+            <!-- Wyszukiwarka zadań -->
+            <div class="search-container">
+                <span class="search-icon">🔍</span>
+                <input type="text" id="taskSearchInput" placeholder="Szukaj zadań... (/)" class="search-input"
+                       oninput="handleSearchInput(event)" onfocus="handleSearchFocus()">
+                <button type="button" id="searchClearBtn" class="search-clear-btn" onclick="clearSearch()" title="Wyczyść wyszukiwanie">✖</button>
+                <div id="searchDropdown" class="search-dropdown"></div>
+            </div>
+
+            <button type="button" onclick="exportBackup()" class="btn" title="Zapisz kopię wszystkich zadań do pliku na dysku">
+                💾 Eksportuj
+            </button>
+            <label class="btn" title="Wczytaj zadania z zapisanego wcześniej pliku JSON">
+                📂 Wczytaj
+                <input type="file" id="importFile" accept=".json" onchange="importBackup(event)" style="display: none;">
+            </label>
+            <button type="button" onclick="window.print()" class="btn" title="Drukuj bieżący widok tygodnia">
+                🖨️
+            </button>
+
+            <div class="divider"></div>
+
+            <!-- Przycisk zaległych zadań -->
+            <button type="button" onclick="shiftOverdueToToday()" id="overdueBtn" class="btn btn-danger" style="display: none;" title="Kliknij, aby przenieść wszystkie niewykonane zadania z przeszłości na dzisiaj">
+                ⚠️ Zaległe: <span id="overdueCountBadge" style="font-weight: 800;">0</span> (Na dziś)
+            </button>
+
+            <button type="button" onclick="toggleDarkMode()" id="darkModeBtn" class="btn" title="Przełącz tryb ciemny / jasny">
+                <span id="darkModeIcon">☀️ Jasny</span>
+            </button>
+
+            <button type="button" onclick="openTaskModal()" class="btn btn-primary" title="Nowe zadanie (klawisz N)">
+                ➕ Nowe zadanie
+            </button>
+
+            <button type="button" onclick="toggleBacklog()" class="btn" title="Schowek bez terminu i zaległe (klawisz B)">
+                📥 Bez terminu
+                <span id="backlogCountBadge" class="badge-count">0</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Pasek filtrów priorytetów i statusu kopii zapasowej -->
+    <div class="filter-bar">
+        <div class="filter-group" id="priorityFilterGroup">
+            <button type="button" class="filter-pill active" data-priority="all" onclick="setPriorityFilter('all')">Wszystkie</button>
+            <button type="button" class="filter-pill" data-priority="high" onclick="setPriorityFilter('high')">🔴 Pilne</button>
+            <button type="button" class="filter-pill" data-priority="normal" onclick="setPriorityFilter('normal')">🔵 Normalne</button>
+            <button type="button" class="filter-pill" data-priority="low" onclick="setPriorityFilter('low')">⚪ Niskie</button>
+        </div>
+        <div class="status-meta">
+            <span id="backupStatusInfo" class="backup-status" onclick="exportBackup()" title="Kliknij, aby zapisać kopię zapasową"></span>
+            <span class="shortcuts-hint" title="Skróty klawiszowe:&#10;N — Nowe zadanie&#10;/ lub Ctrl+K — Szukaj&#10;T — Dzisiaj&#10;B — Schowek bez terminu&#10;Esc — Zamknij okno / panel&#10;Ctrl+Enter — Zapisz w formularzu">⌨️ Skróty</span>
+        </div>
+    </div>
+
+    <!-- Baner przypomnienia o godzinie -->
+    <div id="alarmBanner" class="alarm-banner">
+        <div style="display: flex; align-items: center; gap: 10px;">
+            <span style="font-size: 20px;">⏰</span>
+            <span id="alarmBannerText">Przypomnienie o zadaniu!</span>
+        </div>
+        <button type="button" onclick="dismissAlarmBanner()" class="btn" style="background: rgba(0,0,0,0.25); color: #fff; border-color: rgba(255,255,255,0.4);">
+            Rozumiem (Zamknij)
+        </button>
+    </div>
+
+    <!-- Główny obszar z kolumnami dni -->
+    <div class="workspace">
+        <main class="columns-container" id="calendarColumnsContainer">
+            <!-- Kolumny dni generowane przez JS -->
+        </main>
+
+        <!-- Wysuwana sekcja z zadaniami bez terminu oraz zaległymi -->
+        <aside id="backlogDrawer" class="backlog-drawer">
+            <div class="drawer-header">
+                <span>📥 Schowek i Zaległe</span>
+                <button type="button" onclick="toggleBacklog()" class="icon-btn" style="font-size: 16px;" title="Zamknij panel (Esc)">✖</button>
+            </div>
+            <div class="drawer-tip" id="drawerTip">
+                💡 <strong>Zaległe zadania:</strong> Niewykonane zadania z przeszłości możesz przeciągnąć na dowolny dzień lub przenieść jednym kliknięciem na dzisiaj.
+            </div>
+
+            <!-- Sekcja zaległości w panelu -->
+            <div id="drawerOverdueContainer" style="display: none; border-bottom: 2px solid var(--border-color); padding-bottom: 8px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px 6px;">
+                    <span style="font-size: 12px; font-weight: 800; color: var(--danger); text-transform: uppercase; letter-spacing: 0.05em;">⚠️ Niewykonane z przeszłości</span>
+                    <button type="button" onclick="shiftOverdueToToday()" class="btn btn-danger btn-sm">Wszystkie na dziś</button>
+                </div>
+                <div id="drawerOverdueList" class="task-list" style="max-height: 220px; overflow-y: auto; padding-top: 2px;"></div>
+            </div>
+
+            <div style="padding: 10px 14px 4px; font-size: 12px; font-weight: 800; color: var(--text-muted); text-transform: uppercase;">
+                Zadania bez terminu
+            </div>
+            <div id="backlogTaskList"
+                 class="task-list"
+                 ondragover="allowDrop(event)"
+                 ondragleave="handleDragLeave(event)"
+                 ondrop="dropToBacklog(event)">
+            </div>
+            <div class="drawer-footer">
+                <button type="button" onclick="openTaskModalForBacklog()" class="btn btn-primary" style="width: 100%; justify-content: center;">
+                    ➕ Dodaj zadanie bez terminu
+                </button>
+            </div>
+        </aside>
+    </div>
+
+    <!-- Okno dodawania / edycji zadania -->
+    <div id="taskModal" class="modal-backdrop" onclick="handleBackdropClick(event, closeTaskModal)">
+        <div class="modal-box">
+            <div class="modal-header">
+                <span id="modalTitle">Nowe zadanie</span>
+                <button type="button" onclick="closeTaskModal()" class="icon-btn" style="font-size: 16px;" title="Zamknij (Esc)">✖</button>
+            </div>
+            <form id="taskForm" onsubmit="handleTaskSubmit(event)" class="modal-body">
+                <input type="hidden" id="taskId">
+                <div class="form-group">
+                    <label for="taskText">Treść zadania</label>
+                    <textarea id="taskText" required rows="3" placeholder="Wpisz co jest do zrobienia... (Ctrl+Enter zapisuje)" class="form-control"></textarea>
+                </div>
+                <div class="form-row">
+                    <div class="form-group" style="flex: 1;">
+                        <label for="taskDate">Data wykonania</label>
+                        <input type="date" id="taskDate" class="form-control">
+                    </div>
+                    <div class="form-group" style="width: 145px;">
+                        <label for="taskTime">⏰ Godzina alertu</label>
+                        <input type="time" id="taskTime" class="form-control">
+                    </div>
+                </div>
+                <div class="form-help" style="margin-top: -8px;">Pozostaw datę pustą dla schowka „Bez terminu”. Godzina włącza powiadomienie.</div>
+                <div class="form-group">
+                    <label for="taskPriority">Priorytet</label>
+                    <select id="taskPriority" class="form-control">
+                        <option value="normal">Normalny (Niebieski)</option>
+                        <option value="high">Wysoki / Pilne (Czerwony)</option>
+                        <option value="low">Niski (Szary)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="taskRecurrence">Powtarzanie cykliczne</label>
+                    <select id="taskRecurrence" class="form-control">
+                        <option value="none">Brak (jednorazowe)</option>
+                        <option value="daily">Codziennie</option>
+                        <option value="weekdays">Dni robocze (Pn – Pt)</option>
+                        <option value="weekly">Co tydzień</option>
+                        <option value="biweekly">Co 2 tygodnie</option>
+                        <option value="monthly">Co miesiąc</option>
+                        <option value="yearly">Co rok</option>
+                    </select>
+                    <div class="form-help">Po odhaczeniu zadania jako zrobione, aplikacja automatycznie zaplanuje kolejne wystąpienie.</div>
+                </div>
+                <div class="form-group">
+                    <label for="newSubtaskInput">Podzadania / Punkty do wykonania</label>
+                    <div class="subtask-input-row">
+                        <input type="text" id="newSubtaskInput" placeholder="Dodaj podpunkt i naciśnij Enter lub +" class="form-control"
+                               onkeydown="if(event.key==='Enter'){event.preventDefault(); addSubtaskFromModal();}">
+                        <button type="button" onclick="addSubtaskFromModal()" class="btn btn-primary" style="padding: 0 14px;" title="Dodaj podzadanie">+</button>
+                    </div>
+                    <div id="modalSubtasksList" style="display: flex; flex-direction: column; gap: 6px; max-height: 150px; overflow-y: auto;">
+                        <!-- Lista podzadań -->
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" onclick="closeTaskModal()" class="btn">Anuluj</button>
+                    <button type="submit" class="btn btn-primary">Zapisz zadanie</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Okno potwierdzenia usunięcia -->
+    <div id="deleteModal" class="modal-backdrop" onclick="handleBackdropClick(event, closeDeleteModal)">
+        <div class="modal-box" style="max-width: 370px;">
+            <div class="modal-header">
+                <span>Potwierdzenie usunięcia</span>
+                <button type="button" onclick="closeDeleteModal()" class="icon-btn">✖</button>
+            </div>
+            <div class="modal-body">
+                <p id="deleteModalText" style="font-size: 14px; line-height: 1.5;">Czy na pewno chcesz usunąć to zadanie?</p>
+                <div class="modal-actions">
+                    <button type="button" onclick="closeDeleteModal()" class="btn">Anuluj</button>
+                    <button type="button" onclick="confirmDeleteTask()" class="btn btn-danger">Tak, usuń</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Okno potwierdzenia importu kopii zapasowej -->
+    <div id="importModal" class="modal-backdrop" onclick="handleBackdropClick(event, closeImportModal)">
+        <div class="modal-box" style="max-width: 430px;">
+            <div class="modal-header">
+                <span>📂 Wczytanie kopii zapasowej</span>
+                <button type="button" onclick="closeImportModal()" class="icon-btn">✖</button>
+            </div>
+            <div class="modal-body">
+                <p id="importModalSummary" style="font-size: 13.5px; line-height: 1.5;"></p>
+                <div class="form-help" style="margin-top: 0;">
+                    • <strong>Scal z obecnymi</strong> — dopisze tylko nowe zadania (bez nadpisywania istniejących).<br>
+                    • <strong>Zastąp wszystkie</strong> — zamieni bieżącą listę na zawartość pliku (z opcją „Cofnij”).
+                </div>
+                <div class="modal-actions">
+                    <button type="button" onclick="closeImportModal()" class="btn">Anuluj</button>
+                    <button type="button" onclick="confirmImport('merge')" class="btn btn-primary">Scal z obecnymi</button>
+                    <button type="button" onclick="confirmImport('replace')" class="btn btn-danger">Zastąp wszystkie</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Powiadomienie na dole ekranu -->
+    <div id="toastNotification" class="toast" role="status" aria-live="polite">
+        <span id="toastMessage">Zapisano zmiany</span>
+        <button type="button" id="toastUndoBtn" class="toast-undo-btn" onclick="executeToastUndo()">Cofnij</button>
+    </div>
+
+    <script>
+        // Stałe słowniki
+        const DAYS_OF_WEEK_NAMES = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];
+
+        const RECURRENCE_LABELS = {
+            daily: 'Codziennie',
+            weekdays: 'Pn-Pt',
+            weekly: 'Co tydzień',
+            biweekly: 'Co 2 tyg.',
+            monthly: 'Co miesiąc',
+            yearly: 'Co rok'
+        };
+
+        const VALID_PRIORITIES = ['high', 'normal', 'low'];
+        const VALID_RECURRENCES = ['none', 'daily', 'weekdays', 'weekly', 'biweekly', 'monthly', 'yearly'];
+
+        // Stan aplikacji
+        let tasks = [];
+        let currentStartDate = new Date();
+        let daysToShow = 7;
+        let isBacklogOpen = false;
+        let isDarkMode = true;
+        let activePriorityFilter = 'all';
+        let taskToDeleteId = null;
+        let pendingImportTasks = null;
+        let currentlyDraggedTaskId = null;
+        let currentlyDraggedSubtask = null;
+        let currentlyDraggedModalSubtaskId = null;
+        let currentModalSubtasks = [];
+        let ringingTaskIds = [];
+        let openCompletedDays = {};
+        let lastRenderedDateStr = '';
+        let sharedAudioCtx = null;
+        let toastTimerId = null;
+        let toastUndoAction = null;
+
+        window.onload = function() {
+            loadSettingsFromStorage();
+            loadTasksFromStorage();
+            setInitialStartDate();
+            applyTheme();
+            updatePriorityFilterUI();
+            updateViewSwitcherUI();
+            updateBackupStatusUI();
+            lastRenderedDateStr = getFormattedDate(new Date());
+            renderApp();
+            initReminderSystem();
+            initKeyboardShortcuts();
+        };
+
+        // --- BEZPIECZNY ODCZYT / ZAPIS STORAGE ---
+        function safeStorageGet(key) {
+            try {
+                return localStorage.getItem(key);
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function safeStorageSet(key, value) {
+            try {
+                localStorage.setItem(key, value);
+                return true;
+            } catch (e) {
+                showToast('⚠️ Nie udało się zapisać danych w pamięci przeglądarki!');
+                return false;
+            }
+        }
+
+        function generateTaskId() {
+            return 't_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
+        }
+
+        function generateSubtaskId(idx) {
+            return 'st_' + Date.now() + '_' + (idx !== undefined ? idx + '_' : '') + Math.random().toString(36).substring(2, 6);
+        }
+
+        function sanitizeId(rawId, fallbackFn) {
+            if (typeof rawId === 'string') {
+                const cleaned = rawId.replace(/[^a-zA-Z0-9_-]/g, '');
+                if (cleaned.length > 0) return cleaned;
+            }
+            return fallbackFn();
+        }
+
+        function sanitizeDate(rawDate) {
+            if (typeof rawDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
+                const parts = rawDate.split('-');
+                const y = parseInt(parts[0], 10);
+                const m = parseInt(parts[1], 10);
+                const d = parseInt(parts[2], 10);
+                const check = new Date(y, m - 1, d);
+                if (check.getFullYear() === y && check.getMonth() === m - 1 && check.getDate() === d) {
+                    return rawDate;
+                }
+            }
+            return '';
+        }
+
+        function sanitizeTime(rawTime) {
+            if (typeof rawTime === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(rawTime)) {
+                return rawTime;
+            }
+            return '';
+        }
+
+        function sanitizeTask(raw) {
+            if (!raw || typeof raw !== 'object') return null;
+            const text = typeof raw.text === 'string' ? raw.text.trim() : '';
+            if (!text) return null;
+
+            const subtasks = Array.isArray(raw.subtasks)
+                ? raw.subtasks
+                    .filter(function(st) { return st && typeof st === 'object' && typeof st.text === 'string' && st.text.trim(); })
+                    .map(function(st, idx) {
+                        return {
+                            id: sanitizeId(st.id, function() { return generateSubtaskId(idx); }),
+                            text: st.text.trim(),
+                            completed: Boolean(st.completed)
+                        };
+                    })
+                : [];
+
+            return {
+                id: sanitizeId(raw.id, generateTaskId),
+                text: text,
+                date: sanitizeDate(raw.date),
+                time: sanitizeTime(raw.time),
+                notifiedDate: sanitizeDate(raw.notifiedDate) || null,
+                completed: Boolean(raw.completed),
+                priority: VALID_PRIORITIES.includes(raw.priority) ? raw.priority : 'normal',
+                recurrence: VALID_RECURRENCES.includes(raw.recurrence) ? raw.recurrence : 'none',
+                subtasks: subtasks
+            };
+        }
+
+        function cloneTasksSnapshot() {
+            return JSON.parse(JSON.stringify(tasks));
+        }
+
+        function restoreTasksSnapshot(snapshot, message) {
+            tasks = snapshot;
+            syncRingingTasksState();
+            saveTasksToStorage();
+            renderApp();
+            showToast(message || '↩️ Cofnięto ostatnią zmianę');
+        }
+
+        // --- SKRÓTY KLAWISZOWE I OBSŁUGA MODALI ---
+        function handleBackdropClick(event, closeFn) {
+            if (event.target === event.currentTarget) {
+                closeFn();
+            }
+        }
+
+        function isModalOpen(id) {
+            const el = document.getElementById(id);
+            return Boolean(el && el.classList.contains('active'));
+        }
+
+        function initKeyboardShortcuts() {
+            document.addEventListener('keydown', function(e) {
+                // Ctrl+Enter w modalu zadania zapisuje formularz
+                if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && isModalOpen('taskModal')) {
+                    e.preventDefault();
+                    document.getElementById('taskForm').requestSubmit();
+                    return;
+                }
+
+                // Ctrl+K lub Cmd+K otwiera wyszukiwarkę
+                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+                    e.preventDefault();
+                    const searchInput = document.getElementById('taskSearchInput');
+                    searchInput.focus();
+                    searchInput.select();
+                    return;
+                }
+
+                // Escape zamyka aktywny modal, wyszukiwarkę lub panel boczny
+                if (e.key === 'Escape') {
+                    if (isModalOpen('taskModal')) {
+                        closeTaskModal();
+                        return;
+                    }
+                    if (isModalOpen('deleteModal')) {
+                        closeDeleteModal();
+                        return;
+                    }
+                    if (isModalOpen('importModal')) {
+                        closeImportModal();
+                        return;
+                    }
+                    const dropdown = document.getElementById('searchDropdown');
+                    if (dropdown && dropdown.style.display === 'flex') {
+                        closeSearchDropdown();
+                        document.getElementById('taskSearchInput').blur();
+                        return;
+                    }
+                    if (isBacklogOpen) {
+                        toggleBacklog();
+                        return;
+                    }
+                    return;
+                }
+
+                // Pojedyncze skróty tylko gdy focus nie jest w polu tekstowym i żaden modal nie jest otwarty
+                const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+                if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.ctrlKey || e.altKey || e.metaKey) {
+                    return;
+                }
+                if (isModalOpen('taskModal') || isModalOpen('deleteModal') || isModalOpen('importModal')) {
+                    return;
+                }
+
+                const key = e.key.toLowerCase();
+                if (key === 'n') {
+                    e.preventDefault();
+                    openTaskModal();
+                } else if (key === '/') {
+                    e.preventDefault();
+                    document.getElementById('taskSearchInput').focus();
+                } else if (key === 't') {
+                    e.preventDefault();
+                    goToToday();
+                } else if (key === 'b') {
+                    e.preventDefault();
+                    toggleBacklog();
+                }
+            });
+        }
+
+        // --- SYSTEM PRZYPOMNIEŃ I ALERTÓW GODZINOWYCH (100% OFFLINE) ---
+        function initReminderSystem() {
+            // Sprawdzaj co 15 sekund przypomnienia oraz ewentualną zmianę daty o północy
+            setInterval(checkTaskReminders, 15000);
+            checkTaskReminders();
+        }
+
+        function requestNotificationPermissionSafe() {
+            if ('Notification' in window && Notification.permission === 'default') {
+                try {
+                    Notification.requestPermission();
+                } catch (e) {}
+            }
+        }
+
+        function playNotificationSound() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+
+                if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') {
+                    sharedAudioCtx = new AudioCtx();
+                }
+                if (sharedAudioCtx.state === 'suspended') {
+                    sharedAudioCtx.resume();
+                }
+
+                const playTone = function(freq, start, duration) {
+                    const osc = sharedAudioCtx.createOscillator();
+                    const gain = sharedAudioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, start);
+                    gain.gain.setValueAtTime(0.22, start);
+                    gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+                    osc.connect(gain);
+                    gain.connect(sharedAudioCtx.destination);
+                    osc.start(start);
+                    osc.stop(start + duration);
+                };
+
+                const now = sharedAudioCtx.currentTime;
+                playTone(587.33, now, 0.35);        // D5
+                playTone(880.00, now + 0.18, 0.55); // A5
+            } catch (e) {
+                // Przeglądarka może blokować audio przed pierwszą interakcją
+            }
+        }
+
+        function syncRingingTasksState() {
+            const todayStr = getFormattedDate(new Date());
+            ringingTaskIds = ringingTaskIds.filter(function(id) {
+                const t = tasks.find(function(item) { return item.id === id; });
+                return Boolean(t && !t.completed && t.date === todayStr && t.time);
+            });
+
+            const banner = document.getElementById('alarmBanner');
+            const bannerText = document.getElementById('alarmBannerText');
+            if (ringingTaskIds.length === 0) {
+                banner.classList.remove('active');
+            } else {
+                const titles = ringingTaskIds.map(function(id) {
+                    const t = tasks.find(function(item) { return item.id === id; });
+                    return t ? (t.time + ' – ' + t.text) : '';
+                }).filter(Boolean);
+                bannerText.innerText = 'Nadszedł czas na zadanie: ' + titles.join(' | ');
+                banner.classList.add('active');
+            }
+        }
+
+        function checkTaskReminders() {
+            const now = new Date();
+            const todayStr = getFormattedDate(now);
+
+            // Automatyczne odświeżenie widoku po przekroczeniu północy
+            if (lastRenderedDateStr && todayStr !== lastRenderedDateStr) {
+                lastRenderedDateStr = todayStr;
+                ringingTaskIds = [];
+                syncRingingTasksState();
+                renderApp();
+            }
+
+            const currentHours = String(now.getHours()).padStart(2, '0');
+            const currentMinutes = String(now.getMinutes()).padStart(2, '0');
+            const currentTimeStr = currentHours + ':' + currentMinutes;
+
+            let triggeredNew = false;
+
+            tasks.forEach(function(task) {
+                if (!task.completed && task.date === todayStr && task.time) {
+                    if (task.time <= currentTimeStr && task.notifiedDate !== todayStr) {
+                        task.notifiedDate = todayStr;
+                        if (!ringingTaskIds.includes(task.id)) {
+                            ringingTaskIds.push(task.id);
+                        }
+                        triggeredNew = true;
+
+                        if ('Notification' in window && Notification.permission === 'granted') {
+                            try {
+                                new Notification('⏰ Przypomnienie o zadaniu (' + task.time + ')', {
+                                    body: task.text
+                                });
+                            } catch (e) {}
+                        }
+                    }
+                }
+            });
+
+            if (triggeredNew) {
+                saveTasksToStorage();
+                playNotificationSound();
+                syncRingingTasksState();
+                renderApp();
+                showToast('⏰ Wybiła godzina zaplanowanego zadania!');
+            }
+        }
+
+        function dismissAlarmBanner() {
+            ringingTaskIds = [];
+            document.getElementById('alarmBanner').classList.remove('active');
+            renderApp();
+        }
+
+        // --- NAWIGACJA DATAMI I WIDOKAMI ---
+        function setToWeekStartForDate(dateObj) {
+            const d = new Date(dateObj);
+            const day = d.getDay();
+            const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+            currentStartDate = new Date(d.setDate(diff));
+            currentStartDate.setHours(0, 0, 0, 0);
+        }
+
+        function setInitialStartDate() {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            if (daysToShow === 3) {
+                currentStartDate = today;
+            } else {
+                setToWeekStartForDate(today);
+            }
+        }
+
+        function setDaysToShow(days) {
+            daysToShow = days;
+            saveSettingsToStorage();
+            if (daysToShow === 5 || daysToShow === 7) {
+                setToWeekStartForDate(currentStartDate);
+            }
+            updateViewSwitcherUI();
+            renderApp();
+        }
+
+        function updateViewSwitcherUI() {
+            document.querySelectorAll('.view-btn').forEach(function(btn) {
+                const d = parseInt(btn.getAttribute('data-days'), 10);
+                btn.classList.toggle('active', d === daysToShow);
+            });
+        }
+
+        function changePeriod(direction) {
+            const step = (daysToShow === 3) ? 3 : 7;
+            currentStartDate.setDate(currentStartDate.getDate() + direction * step);
+            renderApp();
+        }
+
+        function goToToday() {
+            setInitialStartDate();
+            renderApp();
+        }
+
+        function openQuickDatePicker() {
+            const picker = document.getElementById('quickDatePicker');
+            picker.value = getFormattedDate(currentStartDate);
+            if (typeof picker.showPicker === 'function') {
+                try {
+                    picker.showPicker();
+                    return;
+                } catch (e) {}
+            }
+            picker.focus();
+            picker.click();
+        }
+
+        function handleQuickDatePick(event) {
+            const val = event.target.value;
+            if (!val) return;
+            jumpToDate(val);
+        }
+
+        function jumpToDate(dateStr, highlightTaskId) {
+            if (highlightTaskId) {
+                const searchedTask = tasks.find(function(t) { return t.id === highlightTaskId; });
+                if (searchedTask && !matchesActiveFilters(searchedTask)) {
+                    activePriorityFilter = 'all';
+                    updatePriorityFilterUI();
+                }
+            }
+
+            if (!dateStr) {
+                if (!isBacklogOpen) toggleBacklog();
+                closeSearchDropdown();
+                if (highlightTaskId) {
+                    const targetTask = tasks.find(function(t) { return t.id === highlightTaskId; });
+                    if (targetTask && targetTask.completed) {
+                        openCompletedDays['backlog'] = true;
+                        renderApp();
+                    }
+                    highlightCardById(highlightTaskId);
+                }
+                showToast('Zadanie bez terminu – otwarto schowek');
+                return;
+            }
+
+            const parts = dateStr.split('-');
+            const targetDate = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+            targetDate.setHours(0, 0, 0, 0);
+
+            if (daysToShow === 3) {
+                currentStartDate = targetDate;
+            } else {
+                setToWeekStartForDate(targetDate);
+                // Jeśli w trybie 5 dni (Pn-Pt) kliknięto zadanie z weekendu, automatycznie pokaż 7 dni
+                const dayOfWeek = targetDate.getDay();
+                if (daysToShow === 5 && (dayOfWeek === 0 || dayOfWeek === 6)) {
+                    daysToShow = 7;
+                    saveSettingsToStorage();
+                    updateViewSwitcherUI();
+                }
+            }
+
+            if (highlightTaskId) {
+                const targetTask = tasks.find(function(t) { return t.id === highlightTaskId; });
+                if (targetTask && targetTask.completed) {
+                    openCompletedDays[dateStr] = true;
+                }
+            }
+
+            closeSearchDropdown();
+            renderApp();
+            if (highlightTaskId) {
+                highlightCardById(highlightTaskId);
+            }
+            showToast('Przeskoczono do daty: ' + parts[2] + '.' + parts[1] + '.' + parts[0]);
+        }
+
+        function highlightCardById(taskId) {
+            setTimeout(function() {
+                const card = document.querySelector('.task-card[data-task-id="' + taskId + '"]');
+                if (card) {
+                    card.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+                    card.classList.remove('search-highlight');
+                    void card.offsetWidth;
+                    card.classList.add('search-highlight');
+                    setTimeout(function() {
+                        card.classList.remove('search-highlight');
+                    }, 2200);
+                }
+            }, 60);
+        }
+
+        // Formatowanie daty YYYY-MM-DD (do zapisu)
+        function getFormattedDate(dateObj) {
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            return y + '-' + m + '-' + d;
+        }
+
+        // Formatowanie daty DD.MM.YYYY
+        function getDisplayDateDots(dateObj) {
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            return d + '.' + m + '.' + y;
+        }
+
+        // --- ODCZYT I ZAPIS DANYCH ---
+        function loadTasksFromStorage() {
+            const saved = safeStorageGet('cal_planner_tasks');
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed)) {
+                        tasks = parsed.map(sanitizeTask).filter(Boolean);
+                        return;
+                    }
+                } catch (e) {
+                    tasks = [];
+                    return;
+                }
+            }
+
+            const today = new Date();
+            const t1 = new Date(today);
+            const t2 = new Date(today);
+            t2.setDate(t2.getDate() + 1);
+
+            tasks = [
+                {
+                    id: '1',
+                    text: 'Sprawdzić sprawy bieżące z tego tygodnia',
+                    date: getFormattedDate(t1),
+                    time: '',
+                    notifiedDate: null,
+                    completed: false,
+                    priority: 'high',
+                    recurrence: 'none',
+                    subtasks: [
+                        { id: 'st1', text: 'Sprawdzić maile ofertowe', completed: true },
+                        { id: 'st2', text: 'Zadzwonić do klienta', completed: false }
+                    ]
+                },
+                {
+                    id: '2',
+                    text: 'Przygotować zestawienie dokumentów',
+                    date: getFormattedDate(t2),
+                    time: '',
+                    notifiedDate: null,
+                    completed: false,
+                    priority: 'normal',
+                    recurrence: 'none',
+                    subtasks: []
+                },
+                {
+                    id: '3',
+                    text: 'Zadanie bez konkretnej daty (przeciągnij mnie na dowolny dzień)',
+                    date: '',
+                    time: '',
+                    notifiedDate: null,
+                    completed: false,
+                    priority: 'low',
+                    recurrence: 'none',
+                    subtasks: []
+                }
+            ];
+            saveTasksToStorage();
+        }
+
+        function saveTasksToStorage() {
+            safeStorageSet('cal_planner_tasks', JSON.stringify(tasks));
+        }
+
+        function loadSettingsFromStorage() {
+            const savedTheme = safeStorageGet('cal_planner_dark_mode');
+            isDarkMode = (savedTheme !== null) ? (savedTheme === 'true') : true;
+
+            const savedDays = parseInt(safeStorageGet('cal_planner_days_to_show'), 10);
+            if (savedDays === 3 || savedDays === 5 || savedDays === 7) {
+                daysToShow = savedDays;
+            }
+        }
+
+        function saveSettingsToStorage() {
+            safeStorageSet('cal_planner_dark_mode', String(isDarkMode));
+            safeStorageSet('cal_planner_days_to_show', String(daysToShow));
+        }
+
+        // Motyw Ciemny / Jasny
+        function toggleDarkMode() {
+            isDarkMode = !isDarkMode;
+            saveSettingsToStorage();
+            applyTheme();
+        }
+
+        function applyTheme() {
+            const body = document.getElementById('appBody');
+            const icon = document.getElementById('darkModeIcon');
+            if (isDarkMode) {
+                body.classList.remove('light-mode');
+                icon.innerText = '☀️ Jasny';
+            } else {
+                body.classList.add('light-mode');
+                icon.innerText = '🌙 Ciemny';
+            }
+        }
+
+        // --- STATUS KOPII ZAPASOWEJ, EKSPORT I IMPORT ---
+        function updateBackupStatusUI() {
+            const el = document.getElementById('backupStatusInfo');
+            if (!el) return;
+
+            const lastTs = parseInt(safeStorageGet('cal_planner_last_backup'), 10);
+            if (!lastTs || isNaN(lastTs)) {
+                el.className = 'backup-status' + (tasks.length >= 5 ? ' warn' : '');
+                el.innerText = '💾 Brak kopii zapasowej';
+                return;
+            }
+
+            const diffDays = Math.floor((Date.now() - lastTs) / (1000 * 60 * 60 * 24));
+            if (diffDays <= 0) {
+                el.className = 'backup-status';
+                el.innerText = '💾 Kopia: dzisiaj';
+            } else if (diffDays === 1) {
+                el.className = 'backup-status';
+                el.innerText = '💾 Kopia: wczoraj';
+            } else if (diffDays >= 14) {
+                el.className = 'backup-status warn';
+                el.innerText = '⚠️ Kopia: ' + diffDays + ' dni temu';
+            } else {
+                el.className = 'backup-status';
+                el.innerText = '💾 Kopia: ' + diffDays + ' dni temu';
+            }
+        }
+
+        function exportBackup() {
+            const jsonContent = JSON.stringify(tasks, null, 2);
+            const blob = new Blob([jsonContent], { type: 'application/json;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const downloadAnchor = document.createElement('a');
+            const dateStr = getFormattedDate(new Date());
+
+            downloadAnchor.setAttribute('href', url);
+            downloadAnchor.setAttribute('download', 'kalendarz_kopia_' + dateStr + '.json');
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+            setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+
+            safeStorageSet('cal_planner_last_backup', String(Date.now()));
+            updateBackupStatusUI();
+            showToast('💾 Pobrano plik kopii zapasowej!');
+        }
+
+        function importBackup(event) {
+            const input = event.target;
+            if (!input.files || !input.files[0]) return;
+
+            const fileReader = new FileReader();
+            fileReader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!Array.isArray(parsed)) {
+                        showToast('⚠️ Błąd: Plik nie zawiera poprawnej listy zadań.');
+                        return;
+                    }
+
+                    const validTasks = parsed.map(sanitizeTask).filter(Boolean);
+                    const skipped = parsed.length - validTasks.length;
+
+                    if (validTasks.length === 0 && parsed.length > 0) {
+                        showToast('⚠️ Żaden rekord w pliku nie miał poprawnego formatu zadania.');
+                        return;
+                    }
+
+                    pendingImportTasks = validTasks;
+                    const summaryEl = document.getElementById('importModalSummary');
+                    let msg = 'Znaleziono <strong>' + validTasks.length + '</strong> poprawnych zadań w pliku kopii zapasowej.';
+                    if (skipped > 0) {
+                        msg += ' (Pominięto niepoprawnych wpisów: ' + skipped + '.)';
+                    }
+                    msg += ' Obecnie masz <strong>' + tasks.length + '</strong> zadań. Co chcesz zrobić?';
+                    summaryEl.innerHTML = msg;
+                    document.getElementById('importModal').classList.add('active');
+                } catch (err) {
+                    showToast('⚠️ Błąd odczytu pliku JSON kopii zapasowej.');
+                } finally {
+                    input.value = '';
+                }
+            };
+            fileReader.readAsText(input.files[0], 'UTF-8');
+        }
+
+        function closeImportModal() {
+            pendingImportTasks = null;
+            document.getElementById('importModal').classList.remove('active');
+        }
+
+        function confirmImport(mode) {
+            if (!pendingImportTasks) {
+                closeImportModal();
+                return;
+            }
+
+            const snapshot = cloneTasksSnapshot();
+
+            if (mode === 'replace') {
+                tasks = pendingImportTasks;
+                syncRingingTasksState();
+                saveTasksToStorage();
+                renderApp();
+                closeImportModal();
+                showToast('📂 Zastąpiono zadania z kopii (' + tasks.length + ')', function() {
+                    restoreTasksSnapshot(snapshot, '↩️ Przywrócono zadania sprzed importu');
+                });
+            } else if (mode === 'merge') {
+                const existingIds = new Set(tasks.map(function(t) { return t.id; }));
+                let addedCount = 0;
+                pendingImportTasks.forEach(function(incoming) {
+                    const alreadySame = existingIds.has(incoming.id) || tasks.some(function(existing) {
+                        return existing.text === incoming.text && existing.date === incoming.date && existing.time === incoming.time;
+                    });
+                    if (!alreadySame) {
+                        tasks.push(incoming);
+                        existingIds.add(incoming.id);
+                        addedCount++;
+                    }
+                });
+                saveTasksToStorage();
+                renderApp();
+                closeImportModal();
+                showToast('📂 Dodano ' + addedCount + ' nowych zadań z kopii', function() {
+                    restoreTasksSnapshot(snapshot, '↩️ Cofnięto scalenie kopii zapasowej');
+                });
+            }
+        }
+
+        // --- FILTR PRIORYTETÓW ---
+        function setPriorityFilter(priorityKey) {
+            activePriorityFilter = priorityKey;
+            updatePriorityFilterUI();
+            renderApp();
+        }
+
+        function updatePriorityFilterUI() {
+            document.querySelectorAll('#priorityFilterGroup .filter-pill').forEach(function(btn) {
+                btn.classList.toggle('active', btn.getAttribute('data-priority') === activePriorityFilter);
+            });
+        }
+
+        function matchesActiveFilters(task) {
+            if (activePriorityFilter !== 'all' && (task.priority || 'normal') !== activePriorityFilter) {
+                return false;
+            }
+            return true;
+        }
+
+        // --- WYSZUKIWARKA ---
+        function handleSearchInput(e) {
+            const query = e.target.value.trim().toLowerCase();
+            const clearBtn = document.getElementById('searchClearBtn');
+            const dropdown = document.getElementById('searchDropdown');
+
+            if (query.length > 0) {
+                clearBtn.style.display = 'block';
+                renderSearchResults(query);
+            } else {
+                clearBtn.style.display = 'none';
+                dropdown.style.display = 'none';
+                dropdown.innerHTML = '';
+            }
+        }
+
+        function handleSearchFocus() {
+            const input = document.getElementById('taskSearchInput');
+            const query = input.value.trim().toLowerCase();
+            if (query.length > 0) {
+                renderSearchResults(query);
+            }
+        }
+
+        function clearSearch() {
+            const input = document.getElementById('taskSearchInput');
+            input.value = '';
+            document.getElementById('searchClearBtn').style.display = 'none';
+            closeSearchDropdown();
+            input.focus();
+        }
+
+        function closeSearchDropdown() {
+            const dropdown = document.getElementById('searchDropdown');
+            dropdown.style.display = 'none';
+            dropdown.innerHTML = '';
+        }
+
+        document.addEventListener('click', function(e) {
+            const searchContainer = document.querySelector('.search-container');
+            if (searchContainer && !searchContainer.contains(e.target)) {
+                closeSearchDropdown();
+            }
+        });
+
+        function renderSearchResults(query) {
+            const dropdown = document.getElementById('searchDropdown');
+            const matches = tasks.filter(function(task) {
+                const textMatch = String(task.text || '').toLowerCase().includes(query);
+                const subtasksMatch = (task.subtasks || []).some(function(st) {
+                    return String(st.text || '').toLowerCase().includes(query);
+                });
+                return textMatch || subtasksMatch;
+            });
+
+            dropdown.style.display = 'flex';
+
+            if (matches.length === 0) {
+                dropdown.innerHTML = '<div style="padding: 12px; font-size: 13px; color: var(--text-muted); text-align: center;">Nie znaleziono zadań dla: <strong>' + escapeHtml(query) + '</strong></div>';
+                return;
+            }
+
+            let html = '<div style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; padding: 4px 6px 6px;">Znaleziono: ' + matches.length + ' (kliknij, aby przejść)</div>';
+
+            matches.forEach(function(task) {
+                let dateDisplay = '📥 Bez terminu';
+                if (task.date) {
+                    const parts = task.date.split('-');
+                    dateDisplay = '📅 ' + parts[2] + '.' + parts[1] + '.' + parts[0];
+                }
+
+                const statusBadge = task.completed
+                    ? '<span style="color: var(--success); font-weight: 600;">✓ Wykonane</span>'
+                    : '<span style="color: var(--text-muted);">Do zrobienia</span>';
+
+                let recurrenceBadge = '';
+                if (task.recurrence && task.recurrence !== 'none') {
+                    const recText = RECURRENCE_LABELS[task.recurrence] || 'Cykliczne';
+                    recurrenceBadge = '<span style="color: #60a5fa; font-size: 11px;">🔁 ' + escapeHtml(recText) + '</span>';
+                }
+
+                let timeBadge = '';
+                if (task.time) {
+                    timeBadge = '<span style="color: #fbbf24; font-size: 11px;">⏰ ' + escapeHtml(task.time) + '</span>';
+                }
+
+                html += '<div class="search-result-item" onclick="jumpToDate(\'' + escapeHtml(task.date || '') + '\', \'' + escapeHtml(task.id) + '\')">' +
+                            '<div style="font-size: 13.5px; font-weight: 600; color: var(--text-main); line-height: 1.3;">' + escapeHtml(task.text) + '</div>' +
+                            '<div style="display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--text-muted); gap: 6px; flex-wrap: wrap;">' +
+                                '<div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">' +
+                                    '<span>' + dateDisplay + '</span>' +
+                                    timeBadge +
+                                    recurrenceBadge +
+                                '</div>' +
+                                statusBadge +
+                            '</div>' +
+                        '</div>';
+            });
+
+            dropdown.innerHTML = html;
+        }
+
+        // --- RENDEROWANIE WIDOKU ---
+        function renderApp() {
+            renderColumns();
+            renderBacklog();
+            updateRangeLabel();
+            updateBacklogBadge();
+            updateOverdueStatus();
+            updateBackupStatusUI();
+        }
+
+        function getOverdueTasks() {
+            const todayStr = getFormattedDate(new Date());
+            return tasks.filter(function(t) {
+                return t.date && t.date < todayStr && !t.completed;
+            });
+        }
+
+        function updateOverdueStatus() {
+            const overdue = getOverdueTasks();
+            const btn = document.getElementById('overdueBtn');
+            const badge = document.getElementById('overdueCountBadge');
+            const drawerOverdueContainer = document.getElementById('drawerOverdueContainer');
+            const drawerOverdueList = document.getElementById('drawerOverdueList');
+
+            if (overdue.length > 0) {
+                btn.style.display = 'inline-flex';
+                badge.innerText = overdue.length;
+
+                drawerOverdueContainer.style.display = 'block';
+                let html = '';
+                overdue.forEach(function(task) {
+                    html += renderTaskCard(task, { disableDropTarget: true });
+                });
+                drawerOverdueList.innerHTML = html;
+            } else {
+                btn.style.display = 'none';
+                drawerOverdueContainer.style.display = 'none';
+                drawerOverdueList.innerHTML = '';
+            }
+        }
+
+        function shiftOverdueToToday() {
+            const todayStr = getFormattedDate(new Date());
+            const snapshot = cloneTasksSnapshot();
+            let count = 0;
+
+            tasks.forEach(function(task) {
+                if (task.date && task.date < todayStr && !task.completed) {
+                    task.date = todayStr;
+                    task.notifiedDate = null;
+                    count++;
+                }
+            });
+
+            if (count > 0) {
+                saveTasksToStorage();
+                renderApp();
+                checkTaskReminders();
+                showToast('Przeniesiono ' + count + ' zaległych zadań na dzisiaj! 🎯', function() {
+                    restoreTasksSnapshot(snapshot, '↩️ Cofnięto przeniesienie zaległych zadań');
+                });
+            } else {
+                showToast('Brak zaległych zadań.');
+            }
+        }
+
+        function updateRangeLabel() {
+            const endDate = new Date(currentStartDate);
+            endDate.setDate(endDate.getDate() + daysToShow - 1);
+            const startStr = getDisplayDateDots(currentStartDate);
+            const endStr = getDisplayDateDots(endDate);
+            document.getElementById('currentRangeLabel').innerText = '📆 ' + startStr + ' – ' + endStr;
+        }
+
+        function updateBacklogBadge() {
+            const activeCount = tasks.filter(function(t) { return !t.date && !t.completed; }).length;
+            const badge = document.getElementById('backlogCountBadge');
+            badge.innerText = activeCount;
+            badge.classList.toggle('zero', activeCount === 0);
+        }
+
+        function toggleCompletedSection(dayKey) {
+            openCompletedDays[dayKey] = !openCompletedDays[dayKey];
+            renderApp();
+        }
+
+        // Automatyczne sortowanie aktywnych zadań w obrębie danego dnia (godzina -> priorytet)
+        function sortTasksForDate(dateStr) {
+            const priorityRank = { high: 0, normal: 1, low: 2 };
+            const activeIndices = [];
+            const activeItems = [];
+
+            tasks.forEach(function(t, idx) {
+                if ((t.date || '') === dateStr && !t.completed) {
+                    activeIndices.push(idx);
+                    activeItems.push(t);
+                }
+            });
+
+            if (activeItems.length < 2) {
+                showToast('Za mało aktywnych zadań w tym dniu do posortowania.');
+                return;
+            }
+
+            const snapshot = cloneTasksSnapshot();
+
+            activeItems.sort(function(a, b) {
+                const aHasTime = Boolean(a.time);
+                const bHasTime = Boolean(b.time);
+                if (aHasTime && !bHasTime) return -1;
+                if (!aHasTime && bHasTime) return 1;
+                if (aHasTime && bHasTime && a.time !== b.time) {
+                    return a.time.localeCompare(b.time);
+                }
+                const pA = priorityRank[a.priority || 'normal'] ?? 1;
+                const pB = priorityRank[b.priority || 'normal'] ?? 1;
+                return pA - pB;
+            });
+
+            activeIndices.forEach(function(origIdx, i) {
+                tasks[origIdx] = activeItems[i];
+            });
+
+            saveTasksToStorage();
+            renderApp();
+            showToast('⇅ Posortowano zadania wg godziny i priorytetu', function() {
+                restoreTasksSnapshot(snapshot, '↩️ Przywrócono poprzednią kolejność');
+            });
+        }
+
+        // Szybkie dodawanie zadania inline bezpośrednio w kolumnie
+        function handleQuickAddKeydown(event, dateStr) {
+            if (event.key !== 'Enter') return;
+            event.preventDefault();
+            const input = event.target;
+            const text = input.value.trim();
+            if (!text) return;
+
+            const newTask = {
+                id: generateTaskId(),
+                text: text,
+                date: dateStr,
+                time: '',
+                notifiedDate: null,
+                completed: false,
+                priority: (activePriorityFilter !== 'all') ? activePriorityFilter : 'normal',
+                recurrence: 'none',
+                subtasks: []
+            };
+
+            tasks.push(newTask);
+            saveTasksToStorage();
+            renderApp();
+            showToast('Dodano szybkie zadanie');
+
+            // Przywróć focus na pole tej samej kolumny, aby można było dodać kolejne od razu
+            setTimeout(function() {
+                const nextInput = document.querySelector('.quick-add-input[data-date="' + dateStr + '"]');
+                if (nextInput) nextInput.focus();
+            }, 20);
+        }
+
+        function renderColumns() {
+            const container = document.getElementById('calendarColumnsContainer');
+            container.innerHTML = '';
+
+            const iterDate = new Date(currentStartDate);
+            const todayStr = getFormattedDate(new Date());
+            const isFiltered = (activePriorityFilter !== 'all');
+
+            for (let i = 0; i < daysToShow; i++) {
+                const dateStr = getFormattedDate(iterDate);
+                const displayDots = getDisplayDateDots(iterDate);
+                const dayName = DAYS_OF_WEEK_NAMES[iterDate.getDay()];
+                const isToday = (dateStr === todayStr);
+
+                const allDayTasks = tasks.filter(function(t) { return t.date === dateStr; });
+                const dayTasks = allDayTasks.filter(matchesActiveFilters);
+                const activeTasks = dayTasks.filter(function(t) { return !t.completed; });
+                const completedTasks = dayTasks.filter(function(t) { return t.completed; });
+
+                const totalCount = allDayTasks.length;
+                const doneCount = allDayTasks.filter(function(t) { return t.completed; }).length;
+                const progressPct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
+
+                const col = document.createElement('div');
+                col.className = 'day-column' + (isToday ? ' today' : '');
+
+                col.ondragover = allowDrop;
+                col.ondragleave = handleDragLeave;
+                col.ondrop = (function(d) {
+                    return function(e) { dropToDate(e, d); };
+                })(dateStr);
+
+                const progressBadgeHtml = totalCount > 0
+                    ? '<span class="col-progress-pill' + (doneCount === totalCount ? ' all-done' : '') + '" title="Postęp dnia: ' + doneCount + ' z ' + totalCount + '">' + doneCount + '/' + totalCount + '</span>'
+                    : '';
+
+                const progressTrackHtml = totalCount > 0
+                    ? '<div class="col-progress-track"><div class="col-progress-fill" style="width: ' + progressPct + '%;"></div></div>'
+                    : '';
+
+                const sortBtnHtml = activeTasks.length >= 2
+                    ? '<button type="button" onclick="sortTasksForDate(\'' + dateStr + '\')" class="col-header-btn col-sort-btn" title="Sortuj zadania w tym dniu (godzina i priorytet)">⇅</button>'
+                    : '';
+
+                const headerHtml = '<div class="col-header">' +
+                    sortBtnHtml +
+                    '<div class="col-date">' + displayDots + '</div>' +
+                    '<div class="col-daymeta">' +
+                        '<span class="col-dayname">' + dayName + (isToday ? ' (dzisiaj)' : '') + '</span>' +
+                        progressBadgeHtml +
+                    '</div>' +
+                    '<button type="button" onclick="openTaskModalForDate(\'' + dateStr + '\')" class="col-header-btn col-add-btn" title="Dodaj zadanie z pełnymi opcjami">+</button>' +
+                    progressTrackHtml +
+                '</div>';
+
+                let tasksHtml = '<div class="task-list">';
+                if (dayTasks.length === 0) {
+                    if (isFiltered && allDayTasks.length > 0) {
+                        tasksHtml += '<div class="empty-state">Ukryto przez filtr (' + allDayTasks.length + ')</div>';
+                    } else {
+                        tasksHtml += '<div class="empty-state">Brak zadań<br><span style="font-size:11px; margin-top:4px;">Wpisz poniżej, kliknij + lub przeciągnij tutaj</span></div>';
+                    }
+                } else if (activeTasks.length === 0 && completedTasks.length > 0) {
+                    tasksHtml += '<div class="empty-state" style="border-style: solid; border-color: rgba(16, 185, 129, 0.3); color: var(--success);">' +
+                                 '🎉 Wszystkie zadania na ten dzień wykonane!' +
+                                 '</div>';
+                } else {
+                    activeTasks.forEach(function(task) {
+                        tasksHtml += renderTaskCard(task);
+                    });
+                }
+
+                if (completedTasks.length > 0) {
+                    const isExpanded = Boolean(openCompletedDays[dateStr]);
+                    const arrowIcon = isExpanded ? '▲' : '▼';
+                    const listDisplay = isExpanded ? 'flex' : 'none';
+
+                    let completedCardsHtml = '';
+                    completedTasks.forEach(function(task) {
+                        completedCardsHtml += renderTaskCard(task);
+                    });
+
+                    tasksHtml += '<div class="completed-section">' +
+                                    '<button type="button" class="completed-toggle-btn" onclick="toggleCompletedSection(\'' + dateStr + '\')">' +
+                                        '<span>✓ Ukończone (' + completedTasks.length + ')</span>' +
+                                        '<span>' + arrowIcon + '</span>' +
+                                    '</button>' +
+                                    '<div class="completed-list" style="display: ' + listDisplay + ';">' +
+                                        completedCardsHtml +
+                                    '</div>' +
+                                 '</div>';
+                }
+
+                tasksHtml += '</div>';
+
+                const quickAddHtml = '<div class="quick-add-bar">' +
+                    '<input type="text" class="quick-add-input" data-date="' + dateStr + '" placeholder="+ Szybkie zadanie i Enter..." onkeydown="handleQuickAddKeydown(event, \'' + dateStr + '\')">' +
+                '</div>';
+
+                col.innerHTML = headerHtml + tasksHtml + quickAddHtml;
+                container.appendChild(col);
+
+                iterDate.setDate(iterDate.getDate() + 1);
+            }
+        }
+
+        function renderBacklog() {
+            const listContainer = document.getElementById('backlogTaskList');
+            listContainer.innerHTML = '';
+
+            const backlogTasks = tasks.filter(function(t) { return !t.date && matchesActiveFilters(t); });
+            const activeBacklog = backlogTasks.filter(function(t) { return !t.completed; });
+            const completedBacklog = backlogTasks.filter(function(t) { return t.completed; });
+
+            if (backlogTasks.length === 0) {
+                listContainer.innerHTML = '<div class="empty-state">Brak zadań bez terminu.<br>Wszystko zaplanowane!</div>';
+                return;
+            }
+
+            let html = '';
+            if (activeBacklog.length === 0 && completedBacklog.length > 0) {
+                html += '<div class="empty-state" style="border-style: solid; border-color: rgba(16, 185, 129, 0.3); color: var(--success); margin-bottom: 8px;">' +
+                        'Wszystkie zadania ze schowka wykonane!' +
+                        '</div>';
+            } else {
+                activeBacklog.forEach(function(task) {
+                    html += renderTaskCard(task);
+                });
+            }
+
+            if (completedBacklog.length > 0) {
+                const isExpanded = Boolean(openCompletedDays['backlog']);
+                const arrowIcon = isExpanded ? '▲' : '▼';
+                const listDisplay = isExpanded ? 'flex' : 'none';
+
+                let completedCardsHtml = '';
+                completedBacklog.forEach(function(task) {
+                    completedCardsHtml += renderTaskCard(task);
+                });
+
+                html += '<div class="completed-section" style="margin-top: 10px;">' +
+                            '<button type="button" class="completed-toggle-btn" onclick="toggleCompletedSection(\'backlog\')">' +
+                                '<span>✓ Ukończone bez terminu (' + completedBacklog.length + ')</span>' +
+                                '<span>' + arrowIcon + '</span>' +
+                            '</button>' +
+                            '<div class="completed-list" style="display: ' + listDisplay + ';">' +
+                                completedCardsHtml +
+                            '</div>' +
+                        '</div>';
+            }
+
+            listContainer.innerHTML = html;
+        }
+
+        function renderTaskCard(task, options) {
+            const opts = options || {};
+            const todayStr = getFormattedDate(new Date());
+            const isOverdue = Boolean(task.date && task.date < todayStr && !task.completed);
+            const isRinging = ringingTaskIds.includes(task.id);
+            const safeTaskId = escapeHtml(task.id);
+
+            let timeTag = '';
+            if (task.time) {
+                const safeTime = escapeHtml(task.time);
+                timeTag = '<span class="tag tag-time" title="Przypomnienie o godzinie ' + safeTime + '">⏰ ' + safeTime + '</span>';
+            }
+
+            let recurrenceTag = '';
+            if (task.recurrence && task.recurrence !== 'none') {
+                const recText = RECURRENCE_LABELS[task.recurrence] || 'Cykliczne';
+                recurrenceTag = '<span class="tag tag-recurrence" title="Zadanie powtarza się: ' + escapeHtml(recText) + '">🔁 ' + escapeHtml(recText) + '</span>';
+            }
+
+            let priorityTag = '';
+            if (isOverdue) {
+                priorityTag = '<span class="tag tag-overdue" title="Zadanie z przeszłości nie zostało odznaczone!">⚠️ Zaległe</span>';
+            } else if (task.priority === 'high') {
+                priorityTag = '<span class="tag tag-high">Pilne</span>';
+            } else if (task.priority === 'low') {
+                priorityTag = '<span class="tag tag-low">Niski</span>';
+            }
+
+            const priorityClass = isOverdue ? 'priority-high' : ('priority-' + (task.priority || 'normal'));
+            const completedClass = task.completed ? ' completed' : '';
+            const alarmClass = isRinging ? ' alarm-ringing' : '';
+
+            // Podzadania
+            const subtasks = task.subtasks || [];
+            let subtasksHtml = '';
+            let subtaskBadgeHtml = '';
+
+            if (subtasks.length > 0) {
+                const completedCount = subtasks.filter(function(st) { return st.completed; }).length;
+                const percent = Math.round((completedCount / subtasks.length) * 100);
+
+                subtaskBadgeHtml = '<span class="subtask-badge" title="Podzadania: ' + completedCount + '/' + subtasks.length + '">' +
+                                       '☑ ' + completedCount + '/' + subtasks.length +
+                                   '</span>';
+
+                let itemsHtml = '';
+                const canReorderSubtasks = subtasks.length > 1;
+                subtasks.forEach(function(st, idx) {
+                    const stDone = st.completed ? ' completed' : '';
+                    const safeStId = escapeHtml(st.id);
+                    const subDragAttrs = canReorderSubtasks
+                        ? 'draggable="true" ' +
+                          'ondragstart="dragCardSubtask(event, \'' + safeTaskId + '\', \'' + safeStId + '\')" ' +
+                          'ondragover="handleCardSubtaskDragOver(event, \'' + safeTaskId + '\')" ' +
+                          'ondragleave="handleCardSubtaskDragLeave(event)" ' +
+                          'ondrop="dropOnCardSubtask(event, \'' + safeTaskId + '\', \'' + safeStId + '\')" ' +
+                          'ondragend="dragCardSubtaskEnd(event)" '
+                        : '';
+                    const subDragHandle = canReorderSubtasks
+                        ? '<span class="subtask-drag-handle" title="Przeciągnij, aby zmienić kolejność podzadania">⋮⋮</span>'
+                        : '';
+                    const subMoveBtns = canReorderSubtasks
+                        ? '<div class="subtask-actions">' +
+                              '<button type="button" onclick="moveSubtaskOrder(\'' + safeTaskId + '\', \'' + safeStId + '\', -1)" class="subtask-move-btn" title="Przesuń podzadanie wyżej"' + (idx === 0 ? ' disabled' : '') + '>▲</button>' +
+                              '<button type="button" onclick="moveSubtaskOrder(\'' + safeTaskId + '\', \'' + safeStId + '\', 1)" class="subtask-move-btn" title="Przesuń podzadanie niżej"' + (idx === subtasks.length - 1 ? ' disabled' : '') + '>▼</button>' +
+                          '</div>'
+                        : '';
+
+                    itemsHtml += '<div class="subtask-item' + stDone + '" ' + subDragAttrs + '>' +
+                                    subDragHandle +
+                                    '<label class="subtask-label">' +
+                                        '<input type="checkbox" class="subtask-checkbox" ' + (st.completed ? 'checked' : '') + ' onchange="toggleSubtaskComplete(\'' + safeTaskId + '\', \'' + safeStId + '\')">' +
+                                        '<span>' + escapeHtml(st.text) + '</span>' +
+                                    '</label>' +
+                                    subMoveBtns +
+                                 '</div>';
+                });
+
+                subtasksHtml = '<div class="subtasks-container">' +
+                                   '<div class="subtask-progress-bar"><div class="subtask-progress-fill" style="width: ' + percent + '%;"></div></div>' +
+                                   itemsHtml +
+                               '</div>';
+            }
+
+            // Przyciski przesuwania
+            let quickShiftBtns = '';
+            if (task.date) {
+                const toTodayBtn = isOverdue
+                    ? '<button type="button" onclick="shiftSingleTaskToToday(\'' + safeTaskId + '\')" class="icon-btn" title="Przenieś natychmiast na dzisiaj">📅 Dziś</button>'
+                    : '';
+                quickShiftBtns = toTodayBtn +
+                                 '<button type="button" onclick="shiftTaskDay(\'' + safeTaskId + '\', -1)" class="icon-btn" title="Przenieś na poprzedni dzień">◀</button>' +
+                                 '<button type="button" onclick="moveTaskOrder(\'' + safeTaskId + '\', -1)" class="icon-btn" title="Przesuń wyżej w tej sekcji">▲</button>' +
+                                 '<button type="button" onclick="moveTaskOrder(\'' + safeTaskId + '\', 1)" class="icon-btn" title="Przesuń niżej w tej sekcji">▼</button>' +
+                                 '<button type="button" onclick="shiftTaskDay(\'' + safeTaskId + '\', 1)" class="icon-btn" title="Przenieś na następny dzień">▶</button>';
+            } else {
+                quickShiftBtns = '<button type="button" onclick="shiftSingleTaskToToday(\'' + safeTaskId + '\')" class="icon-btn" title="Zaplanuj na dzisiaj">📅 Dziś</button>' +
+                                 '<button type="button" onclick="moveTaskOrder(\'' + safeTaskId + '\', -1)" class="icon-btn" title="Przesuń wyżej">▲</button>' +
+                                 '<button type="button" onclick="moveTaskOrder(\'' + safeTaskId + '\', 1)" class="icon-btn" title="Przesuń niżej">▼</button>';
+            }
+
+            const dropHandlers = opts.disableDropTarget
+                ? ''
+                : 'ondragover="handleCardDragOver(event)" ' +
+                  'ondragleave="handleCardDragLeave(event)" ' +
+                  'ondrop="dropOnCard(event, \'' + safeTaskId + '\', \'' + escapeHtml(task.date || '') + '\')" ';
+
+            return '<div draggable="true" ' +
+                     'data-task-id="' + safeTaskId + '" ' +
+                     'ondragstart="drag(event, \'' + safeTaskId + '\')" ' +
+                     dropHandlers +
+                     'ondragend="dragEnd(event)" ' +
+                     'class="task-card ' + priorityClass + completedClass + alarmClass + '">' +
+                    '<div class="task-main">' +
+                        '<span class="drag-handle" title="Chwyć i przeciągnij zadanie">⋮⋮</span>' +
+                        '<input type="checkbox" class="task-checkbox" ' + (task.completed ? 'checked' : '') + ' onchange="toggleTaskComplete(\'' + safeTaskId + '\')">' +
+                        '<div class="task-text">' + escapeHtml(task.text) + '</div>' +
+                    '</div>' +
+                    subtasksHtml +
+                    '<div class="task-footer">' +
+                        '<div style="display: flex; align-items: center; gap: 4px; flex-wrap: wrap;">' +
+                            timeTag +
+                            priorityTag +
+                            recurrenceTag +
+                            subtaskBadgeHtml +
+                        '</div>' +
+                        '<div class="task-actions">' +
+                            quickShiftBtns +
+                            '<button type="button" onclick="editTask(\'' + safeTaskId + '\')" class="icon-btn" title="Edytuj zadanie">✏️</button>' +
+                            '<button type="button" onclick="requestDeleteTask(\'' + safeTaskId + '\')" class="icon-btn delete" title="Usuń zadanie">🗑️</button>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>';
+        }
+
+        function escapeHtml(value) {
+            return String(value == null ? '' : value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // Zmiana kolejności w obrębie tego samego dnia i tej samej sekcji (aktywne vs ukończone)
+        function moveTaskOrder(taskId, direction) {
+            const currentIndex = tasks.findIndex(function(t) { return t.id === taskId; });
+            if (currentIndex === -1) return;
+
+            const task = tasks[currentIndex];
+            const targetDate = task.date || '';
+            const targetCompleted = Boolean(task.completed);
+
+            const sameGroupIndices = [];
+            tasks.forEach(function(t, idx) {
+                if ((t.date || '') === targetDate && Boolean(t.completed) === targetCompleted && matchesActiveFilters(t)) {
+                    sameGroupIndices.push(idx);
+                }
+            });
+
+            const posInGroup = sameGroupIndices.indexOf(currentIndex);
+            const targetGroupPos = posInGroup + direction;
+
+            if (targetGroupPos >= 0 && targetGroupPos < sameGroupIndices.length) {
+                const swapWithIndex = sameGroupIndices[targetGroupPos];
+                const temp = tasks[currentIndex];
+                tasks[currentIndex] = tasks[swapWithIndex];
+                tasks[swapWithIndex] = temp;
+                saveTasksToStorage();
+                renderApp();
+            }
+        }
+
+        function shiftTaskDay(taskId, dayOffset) {
+            const task = tasks.find(function(t) { return t.id === taskId; });
+            if (task && task.date) {
+                const parts = task.date.split('-');
+                const d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+                d.setDate(d.getDate() + dayOffset);
+                task.date = getFormattedDate(d);
+                task.notifiedDate = null;
+                syncRingingTasksState();
+                saveTasksToStorage();
+                renderApp();
+                checkTaskReminders();
+                showToast('Przesunięto na ' + getDisplayDateDots(d));
+            }
+        }
+
+        function shiftSingleTaskToToday(taskId) {
+            const task = tasks.find(function(t) { return t.id === taskId; });
+            if (task) {
+                task.date = getFormattedDate(new Date());
+                task.notifiedDate = null;
+                syncRingingTasksState();
+                saveTasksToStorage();
+                renderApp();
+                checkTaskReminders();
+                showToast('Zadanie przeniesione na dzisiaj!');
+            }
+        }
+
+        // --- DRAG & DROP ---
+        function drag(ev, taskId) {
+            if (currentlyDraggedSubtask) return;
+            currentlyDraggedTaskId = taskId;
+            ev.dataTransfer.setData('text/plain', taskId);
+            ev.dataTransfer.effectAllowed = 'move';
+            const cardEl = ev.currentTarget;
+            setTimeout(function() {
+                if (cardEl && cardEl.classList) {
+                    cardEl.classList.add('dragging');
+                }
+            }, 0);
+        }
+
+        function dragEnd(ev) {
+            if (ev.currentTarget && ev.currentTarget.classList) {
+                ev.currentTarget.classList.remove('dragging');
+            }
+            document.querySelectorAll('.drag-over, .drop-above, .drop-below').forEach(function(el) {
+                el.classList.remove('drag-over', 'drop-above', 'drop-below');
+            });
+            currentlyDraggedTaskId = null;
+        }
+
+        function allowDrop(ev) {
+            if (currentlyDraggedSubtask) return;
+            ev.preventDefault();
+            ev.dataTransfer.dropEffect = 'move';
+            ev.currentTarget.classList.add('drag-over');
+        }
+
+        function handleCardDragOver(ev) {
+            if (currentlyDraggedSubtask) return;
+            ev.preventDefault();
+            ev.stopPropagation();
+            const card = ev.currentTarget;
+            const rect = card.getBoundingClientRect();
+            const midY = rect.top + rect.height / 2;
+
+            if (ev.clientY < midY) {
+                card.classList.add('drop-above');
+                card.classList.remove('drop-below');
+            } else {
+                card.classList.add('drop-below');
+                card.classList.remove('drop-above');
+            }
+        }
+
+        function handleCardDragLeave(ev) {
+            if (!ev.currentTarget.contains(ev.relatedTarget)) {
+                ev.currentTarget.classList.remove('drop-above', 'drop-below');
+            }
+        }
+
+        function dropOnCard(ev, targetTaskId, targetDate) {
+            if (currentlyDraggedSubtask) return;
+            ev.preventDefault();
+            ev.stopPropagation();
+            ev.currentTarget.classList.remove('drop-above', 'drop-below');
+
+            const draggedId = ev.dataTransfer.getData('text/plain') || currentlyDraggedTaskId;
+            if (!draggedId || draggedId === targetTaskId) return;
+
+            const draggedIndex = tasks.findIndex(function(t) { return t.id === draggedId; });
+            const targetIndex = tasks.findIndex(function(t) { return t.id === targetTaskId; });
+            if (draggedIndex === -1 || targetIndex === -1) return;
+
+            const card = ev.currentTarget;
+            const rect = card.getBoundingClientRect();
+            const insertAbove = (ev.clientY < rect.top + rect.height / 2);
+
+            const [movedTask] = tasks.splice(draggedIndex, 1);
+            const dateChanged = (movedTask.date || '') !== targetDate;
+            movedTask.date = targetDate;
+            if (dateChanged) {
+                movedTask.notifiedDate = null;
+            }
+
+            let newTargetIndex = tasks.findIndex(function(t) { return t.id === targetTaskId; });
+            if (!insertAbove) {
+                newTargetIndex += 1;
+            }
+
+            tasks.splice(newTargetIndex, 0, movedTask);
+            syncRingingTasksState();
+            saveTasksToStorage();
+            renderApp();
+            checkTaskReminders();
+
+            if (dateChanged) {
+                if (targetDate) {
+                    const parts = targetDate.split('-');
+                    showToast('Przeniesiono zadanie na ' + parts[2] + '.' + parts[1] + '.' + parts[0]);
+                } else {
+                    showToast('Przeniesiono do sekcji „Bez terminu”');
+                }
+            } else {
+                showToast('Zmieniono kolejność zadań');
+            }
+            currentlyDraggedTaskId = null;
+        }
+
+        function handleDragLeave(ev) {
+            if (!ev.currentTarget.contains(ev.relatedTarget)) {
+                ev.currentTarget.classList.remove('drag-over');
+            }
+        }
+
+        function dropToDate(ev, targetDate) {
+            if (currentlyDraggedSubtask) return;
+            ev.preventDefault();
+            ev.currentTarget.classList.remove('drag-over');
+            const taskId = ev.dataTransfer.getData('text/plain') || currentlyDraggedTaskId;
+            if (taskId) {
+                const oldIndex = tasks.findIndex(function(t) { return t.id === taskId; });
+                if (oldIndex !== -1) {
+                    const [moved] = tasks.splice(oldIndex, 1);
+                    if (moved.date !== targetDate) {
+                        moved.notifiedDate = null;
+                    }
+                    moved.date = targetDate;
+                    tasks.push(moved);
+
+                    syncRingingTasksState();
+                    saveTasksToStorage();
+                    renderApp();
+                    checkTaskReminders();
+
+                    const parts = targetDate.split('-');
+                    showToast('Przeniesiono zadanie na ' + parts[2] + '.' + parts[1] + '.' + parts[0]);
+                }
+            }
+            currentlyDraggedTaskId = null;
+        }
+
+        function dropToBacklog(ev) {
+            if (currentlyDraggedSubtask) return;
+            ev.preventDefault();
+            ev.currentTarget.classList.remove('drag-over');
+            const taskId = ev.dataTransfer.getData('text/plain') || currentlyDraggedTaskId;
+            if (taskId) {
+                const oldIndex = tasks.findIndex(function(t) { return t.id === taskId; });
+                if (oldIndex !== -1) {
+                    const [moved] = tasks.splice(oldIndex, 1);
+                    moved.date = '';
+                    moved.notifiedDate = null;
+                    tasks.push(moved);
+                    syncRingingTasksState();
+                    saveTasksToStorage();
+                    renderApp();
+                    showToast('Przeniesiono do sekcji „Bez terminu”');
+                }
+            }
+            currentlyDraggedTaskId = null;
+        }
+
+        // --- ZMIANA KOLEJNOŚCI PODZADAŃ BEZPOŚREDNIO NA KARCIE ---
+        function moveSubtaskOrder(taskId, subtaskId, direction) {
+            const task = tasks.find(function(t) { return t.id === taskId; });
+            if (!task || !Array.isArray(task.subtasks)) return;
+
+            const idx = task.subtasks.findIndex(function(st) { return st.id === subtaskId; });
+            const targetIdx = idx + direction;
+            if (idx === -1 || targetIdx < 0 || targetIdx >= task.subtasks.length) return;
+
+            const temp = task.subtasks[idx];
+            task.subtasks[idx] = task.subtasks[targetIdx];
+            task.subtasks[targetIdx] = temp;
+
+            saveTasksToStorage();
+            renderApp();
+        }
+
+        function dragCardSubtask(ev, taskId, subtaskId) {
+            ev.stopPropagation();
+            currentlyDraggedSubtask = { taskId: taskId, subtaskId: subtaskId };
+            ev.dataTransfer.setData('text/plain', 'subtask:' + taskId + ':' + subtaskId);
+            ev.dataTransfer.effectAllowed = 'move';
+            const el = ev.currentTarget;
+            setTimeout(function() {
+                if (el && el.classList) {
+                    el.classList.add('dragging');
+                }
+            }, 0);
+        }
+
+        function handleCardSubtaskDragOver(ev, taskId) {
+            if (!currentlyDraggedSubtask || currentlyDraggedSubtask.taskId !== taskId) return;
+            ev.preventDefault();
+            ev.stopPropagation();
+            const el = ev.currentTarget;
+            const rect = el.getBoundingClientRect();
+            const midY = rect.top + rect.height / 2;
+            if (ev.clientY < midY) {
+                el.classList.add('drop-above');
+                el.classList.remove('drop-below');
+            } else {
+                el.classList.add('drop-below');
+                el.classList.remove('drop-above');
+            }
+        }
+
+        function handleCardSubtaskDragLeave(ev) {
+            if (!ev.currentTarget.contains(ev.relatedTarget)) {
+                ev.currentTarget.classList.remove('drop-above', 'drop-below');
+            }
+        }
+
+        function dropOnCardSubtask(ev, taskId, targetSubtaskId) {
+            if (!currentlyDraggedSubtask || currentlyDraggedSubtask.taskId !== taskId) return;
+            ev.preventDefault();
+            ev.stopPropagation();
+            ev.currentTarget.classList.remove('drop-above', 'drop-below');
+
+            const draggedSubId = currentlyDraggedSubtask.subtaskId;
+            if (!draggedSubId || draggedSubId === targetSubtaskId) {
+                currentlyDraggedSubtask = null;
+                return;
+            }
+
+            const task = tasks.find(function(t) { return t.id === taskId; });
+            if (!task || !Array.isArray(task.subtasks)) {
+                currentlyDraggedSubtask = null;
+                return;
+            }
+
+            const fromIdx = task.subtasks.findIndex(function(st) { return st.id === draggedSubId; });
+            if (fromIdx === -1) {
+                currentlyDraggedSubtask = null;
+                return;
+            }
+
+            const rect = ev.currentTarget.getBoundingClientRect();
+            const insertAbove = (ev.clientY < rect.top + rect.height / 2);
+
+            const [movedSub] = task.subtasks.splice(fromIdx, 1);
+            let toIdx = task.subtasks.findIndex(function(st) { return st.id === targetSubtaskId; });
+            if (toIdx === -1) {
+                task.subtasks.push(movedSub);
+            } else {
+                if (!insertAbove) toIdx += 1;
+                task.subtasks.splice(toIdx, 0, movedSub);
+            }
+
+            currentlyDraggedSubtask = null;
+            saveTasksToStorage();
+            renderApp();
+            showToast('Zmieniono kolejność podzadań');
+        }
+
+        function dragCardSubtaskEnd(ev) {
+            ev.stopPropagation();
+            if (ev.currentTarget && ev.currentTarget.classList) {
+                ev.currentTarget.classList.remove('dragging');
+            }
+            document.querySelectorAll('.subtask-item.drop-above, .subtask-item.drop-below').forEach(function(el) {
+                el.classList.remove('drop-above', 'drop-below');
+            });
+            currentlyDraggedSubtask = null;
+        }
+
+        function toggleBacklog() {
+            isBacklogOpen = !isBacklogOpen;
+            const drawer = document.getElementById('backlogDrawer');
+            drawer.classList.toggle('open', isBacklogOpen);
+        }
+
+        // --- MODAL DODAWANIA I EDYCJI ---
+        function openTaskModal() {
+            requestNotificationPermissionSafe();
+            document.getElementById('modalTitle').innerText = 'Nowe zadanie';
+            document.getElementById('taskId').value = '';
+            document.getElementById('taskText').value = '';
+            document.getElementById('taskDate').value = getFormattedDate(new Date());
+            document.getElementById('taskTime').value = '';
+            document.getElementById('taskPriority').value = (activePriorityFilter !== 'all') ? activePriorityFilter : 'normal';
+            document.getElementById('taskRecurrence').value = 'none';
+            document.getElementById('newSubtaskInput').value = '';
+            currentModalSubtasks = [];
+            renderModalSubtasksList();
+            document.getElementById('taskModal').classList.add('active');
+            setTimeout(function() { document.getElementById('taskText').focus(); }, 50);
+        }
+
+        function openTaskModalForDate(dateStr) {
+            openTaskModal();
+            document.getElementById('taskDate').value = dateStr;
+        }
+
+        function openTaskModalForBacklog() {
+            openTaskModal();
+            document.getElementById('taskDate').value = '';
+        }
+
+        function closeTaskModal() {
+            document.getElementById('taskModal').classList.remove('active');
+        }
+
+        function addSubtaskFromModal() {
+            const input = document.getElementById('newSubtaskInput');
+            const val = input.value.trim();
+            if (!val) return;
+            currentModalSubtasks.push({
+                id: generateSubtaskId(currentModalSubtasks.length),
+                text: val,
+                completed: false
+            });
+            input.value = '';
+            renderModalSubtasksList();
+            input.focus();
+        }
+
+        function updateSubtaskTextInModal(stId, newText) {
+            const sub = currentModalSubtasks.find(function(st) { return st.id === stId; });
+            if (sub) {
+                sub.text = newText;
+            }
+        }
+
+        function moveSubtaskInModal(stId, direction) {
+            const idx = currentModalSubtasks.findIndex(function(st) { return st.id === stId; });
+            const targetIdx = idx + direction;
+            if (idx === -1 || targetIdx < 0 || targetIdx >= currentModalSubtasks.length) return;
+
+            const temp = currentModalSubtasks[idx];
+            currentModalSubtasks[idx] = currentModalSubtasks[targetIdx];
+            currentModalSubtasks[targetIdx] = temp;
+            renderModalSubtasksList();
+        }
+
+        function dragModalSubtask(ev, stId) {
+            currentlyDraggedModalSubtaskId = stId;
+            ev.dataTransfer.setData('text/plain', stId);
+            ev.dataTransfer.effectAllowed = 'move';
+            const row = ev.currentTarget;
+            setTimeout(function() {
+                if (row && row.classList) {
+                    row.classList.add('dragging');
+                }
+            }, 0);
+        }
+
+        function handleModalSubtaskDragOver(ev) {
+            if (!currentlyDraggedModalSubtaskId) return;
+            ev.preventDefault();
+            const row = ev.currentTarget;
+            const rect = row.getBoundingClientRect();
+            const midY = rect.top + rect.height / 2;
+            if (ev.clientY < midY) {
+                row.classList.add('drop-above');
+                row.classList.remove('drop-below');
+            } else {
+                row.classList.add('drop-below');
+                row.classList.remove('drop-above');
+            }
+        }
+
+        function handleModalSubtaskDragLeave(ev) {
+            if (!ev.currentTarget.contains(ev.relatedTarget)) {
+                ev.currentTarget.classList.remove('drop-above', 'drop-below');
+            }
+        }
+
+        function dropOnModalSubtask(ev, targetStId) {
+            if (!currentlyDraggedModalSubtaskId) return;
+            ev.preventDefault();
+            ev.currentTarget.classList.remove('drop-above', 'drop-below');
+
+            const draggedId = currentlyDraggedModalSubtaskId;
+            if (draggedId === targetStId) {
+                currentlyDraggedModalSubtaskId = null;
+                return;
+            }
+
+            const fromIdx = currentModalSubtasks.findIndex(function(st) { return st.id === draggedId; });
+            if (fromIdx === -1) {
+                currentlyDraggedModalSubtaskId = null;
+                return;
+            }
+
+            const rect = ev.currentTarget.getBoundingClientRect();
+            const insertAbove = (ev.clientY < rect.top + rect.height / 2);
+
+            const [movedSub] = currentModalSubtasks.splice(fromIdx, 1);
+            let toIdx = currentModalSubtasks.findIndex(function(st) { return st.id === targetStId; });
+            if (toIdx === -1) {
+                currentModalSubtasks.push(movedSub);
+            } else {
+                if (!insertAbove) toIdx += 1;
+                currentModalSubtasks.splice(toIdx, 0, movedSub);
+            }
+
+            currentlyDraggedModalSubtaskId = null;
+            renderModalSubtasksList();
+        }
+
+        function dragModalSubtaskEnd(ev) {
+            if (ev.currentTarget && ev.currentTarget.classList) {
+                ev.currentTarget.classList.remove('dragging');
+            }
+            document.querySelectorAll('.modal-subtask-row.drop-above, .modal-subtask-row.drop-below').forEach(function(el) {
+                el.classList.remove('drop-above', 'drop-below');
+            });
+            currentlyDraggedModalSubtaskId = null;
+        }
+
+        function setModalRowDraggable(inputEl, isDraggable) {
+            const row = inputEl.closest('.modal-subtask-row');
+            if (row) {
+                row.setAttribute('draggable', isDraggable ? 'true' : 'false');
+            }
+        }
+
+        function removeSubtaskFromModal(stId) {
+            currentModalSubtasks = currentModalSubtasks.filter(function(st) { return st.id !== stId; });
+            renderModalSubtasksList();
+        }
+
+        function renderModalSubtasksList() {
+            const container = document.getElementById('modalSubtasksList');
+            if (currentModalSubtasks.length === 0) {
+                container.innerHTML = '<div style="font-size: 11px; color: var(--text-muted); font-style: italic;">Brak dodanych podzadań.</div>';
+                return;
+            }
+            const canReorder = currentModalSubtasks.length > 1;
+            let html = '';
+            currentModalSubtasks.forEach(function(st, idx) {
+                const safeId = escapeHtml(st.id);
+                const dragAttrs = canReorder
+                    ? 'draggable="true" ' +
+                      'ondragstart="dragModalSubtask(event, \'' + safeId + '\')" ' +
+                      'ondragover="handleModalSubtaskDragOver(event)" ' +
+                      'ondragleave="handleModalSubtaskDragLeave(event)" ' +
+                      'ondrop="dropOnModalSubtask(event, \'' + safeId + '\')" ' +
+                      'ondragend="dragModalSubtaskEnd(event)" '
+                    : '';
+                const dragHandle = canReorder
+                    ? '<span class="subtask-drag-handle" title="Chwyć i przeciągnij, aby zmienić kolejność">⋮⋮</span>'
+                    : '<span style="color: var(--text-muted); font-size: 12px; padding: 0 2px;">•</span>';
+                const moveBtns = canReorder
+                    ? '<button type="button" onclick="moveSubtaskInModal(\'' + safeId + '\', -1)" class="icon-btn" style="padding: 2px 4px; font-size: 11px;" title="Przesuń wyżej"' + (idx === 0 ? ' disabled' : '') + '>▲</button>' +
+                      '<button type="button" onclick="moveSubtaskInModal(\'' + safeId + '\', 1)" class="icon-btn" style="padding: 2px 4px; font-size: 11px;" title="Przesuń niżej"' + (idx === currentModalSubtasks.length - 1 ? ' disabled' : '') + '>▼</button>'
+                    : '';
+                const inputDragGuard = canReorder
+                    ? 'onmousedown="setModalRowDraggable(this, false)" onmouseup="setModalRowDraggable(this, true)" onblur="setModalRowDraggable(this, true)" '
+                    : '';
+
+                html += '<div class="modal-subtask-row" ' + dragAttrs + '>' +
+                            dragHandle +
+                            '<input type="text" class="modal-subtask-edit" value="' + escapeHtml(st.text) + '" ' +
+                                   inputDragGuard +
+                                   'oninput="updateSubtaskTextInModal(\'' + safeId + '\', this.value)" ' +
+                                   'onkeydown="if(event.key===\'Enter\'){event.preventDefault();}">' +
+                            moveBtns +
+                            '<button type="button" onclick="removeSubtaskFromModal(\'' + safeId + '\')" class="icon-btn delete" style="padding: 2px 6px;" title="Usuń podzadanie">✕</button>' +
+                        '</div>';
+            });
+            container.innerHTML = html;
+        }
+
+        function toggleSubtaskComplete(taskId, subtaskId) {
+            const task = tasks.find(function(t) { return t.id === taskId; });
+            if (task && task.subtasks) {
+                const sub = task.subtasks.find(function(s) { return s.id === subtaskId; });
+                if (sub) {
+                    sub.completed = !sub.completed;
+
+                    const allDone = task.subtasks.length > 0 && task.subtasks.every(function(s) { return s.completed; });
+                    if (allDone && !task.completed) {
+                        completeTaskWithRecurrence(task);
+                    } else if (!allDone && task.completed) {
+                        task.completed = false;
+                        saveTasksToStorage();
+                        renderApp();
+                    } else {
+                        saveTasksToStorage();
+                        renderApp();
+                    }
+                }
+            }
+        }
+
+        function handleTaskSubmit(e) {
+            e.preventDefault();
+
+            // Automatyczne dodanie wpisanego, ale niezatwierdzonego podzadania
+            const pendingSubtaskInput = document.getElementById('newSubtaskInput');
+            const pendingSubtaskText = pendingSubtaskInput.value.trim();
+            if (pendingSubtaskText) {
+                currentModalSubtasks.push({
+                    id: generateSubtaskId(currentModalSubtasks.length),
+                    text: pendingSubtaskText,
+                    completed: false
+                });
+                pendingSubtaskInput.value = '';
+            }
+
+            // Oczyść puste podzadania (np. wyczyszczone podczas edycji)
+            const cleanSubtasks = currentModalSubtasks
+                .map(function(st) {
+                    return { id: st.id, text: String(st.text || '').trim(), completed: Boolean(st.completed) };
+                })
+                .filter(function(st) { return st.text.length > 0; });
+
+            const id = document.getElementById('taskId').value;
+            const text = document.getElementById('taskText').value.trim();
+            const date = document.getElementById('taskDate').value;
+            const time = document.getElementById('taskTime').value;
+            const priority = document.getElementById('taskPriority').value;
+            const recurrence = document.getElementById('taskRecurrence').value;
+
+            if (!text) return;
+
+            if (id) {
+                const task = tasks.find(function(t) { return t.id === id; });
+                if (task) {
+                    if (task.time !== time || task.date !== date) {
+                        task.notifiedDate = null;
+                    }
+                    task.text = text;
+                    task.date = date;
+                    task.time = time;
+                    task.priority = priority;
+                    task.recurrence = recurrence;
+                    task.subtasks = cleanSubtasks;
+                }
+                showToast('Zaktualizowano zadanie');
+            } else {
+                const newTask = {
+                    id: generateTaskId(),
+                    text: text,
+                    date: date,
+                    time: time,
+                    notifiedDate: null,
+                    completed: false,
+                    priority: priority,
+                    recurrence: recurrence,
+                    subtasks: cleanSubtasks
+                };
+                tasks.push(newTask);
+                showToast('Dodano nowe zadanie');
+            }
+
+            syncRingingTasksState();
+            saveTasksToStorage();
+            closeTaskModal();
+            renderApp();
+            checkTaskReminders();
+        }
+
+        function editTask(id) {
+            const task = tasks.find(function(t) { return t.id === id; });
+            if (task) {
+                document.getElementById('modalTitle').innerText = 'Edycja zadania';
+                document.getElementById('taskId').value = task.id;
+                document.getElementById('taskText').value = task.text;
+                document.getElementById('taskDate').value = task.date || '';
+                document.getElementById('taskTime').value = task.time || '';
+                document.getElementById('taskPriority').value = task.priority || 'normal';
+                document.getElementById('taskRecurrence').value = task.recurrence || 'none';
+                document.getElementById('newSubtaskInput').value = '';
+                currentModalSubtasks = task.subtasks ? JSON.parse(JSON.stringify(task.subtasks)) : [];
+                renderModalSubtasksList();
+                document.getElementById('taskModal').classList.add('active');
+                setTimeout(function() { document.getElementById('taskText').focus(); }, 50);
+            }
+        }
+
+        // --- CYKLICZNOŚĆ (Z POPRAWNYM PRZYCINANIEM KOŃCA MIESIĄCA) ---
+        function computeNextRecurrenceDate(baseDateStr, recurrence) {
+            if (!baseDateStr) return '';
+            const parts = baseDateStr.split('-');
+            const year = parseInt(parts[0], 10);
+            const month = parseInt(parts[1], 10) - 1;
+            const day = parseInt(parts[2], 10);
+
+            if (recurrence === 'monthly') {
+                const targetMonthIndex = month + 1;
+                const targetYear = year + Math.floor(targetMonthIndex / 12);
+                const normalizedMonth = targetMonthIndex % 12;
+                const maxDay = new Date(targetYear, normalizedMonth + 1, 0).getDate();
+                return getFormattedDate(new Date(targetYear, normalizedMonth, Math.min(day, maxDay)));
+            }
+
+            if (recurrence === 'yearly') {
+                const targetYear = year + 1;
+                const maxDay = new Date(targetYear, month + 1, 0).getDate();
+                return getFormattedDate(new Date(targetYear, month, Math.min(day, maxDay)));
+            }
+
+            const d = new Date(year, month, day);
+            if (recurrence === 'daily') {
+                d.setDate(d.getDate() + 1);
+            } else if (recurrence === 'weekdays') {
+                d.setDate(d.getDate() + 1);
+                if (d.getDay() === 6) d.setDate(d.getDate() + 2);
+                else if (d.getDay() === 0) d.setDate(d.getDate() + 1);
+            } else if (recurrence === 'weekly') {
+                d.setDate(d.getDate() + 7);
+            } else if (recurrence === 'biweekly') {
+                d.setDate(d.getDate() + 14);
+            }
+            return getFormattedDate(d);
+        }
+
+        function completeTaskWithRecurrence(task) {
+            task.completed = true;
+            moveTaskToEndOfDay(task.id);
+            syncRingingTasksState();
+
+            if (task.recurrence && task.recurrence !== 'none' && task.date) {
+                const nextDate = computeNextRecurrenceDate(task.date, task.recurrence);
+
+                const existingNext = tasks.find(function(t) {
+                    return t.text === task.text && t.date === nextDate && !t.completed;
+                });
+
+                if (!existingNext) {
+                    const freshSubtasks = (task.subtasks || []).map(function(st, idx) {
+                        return {
+                            id: generateSubtaskId(idx),
+                            text: st.text,
+                            completed: false
+                        };
+                    });
+
+                    const nextTask = {
+                        id: generateTaskId(),
+                        text: task.text,
+                        date: nextDate,
+                        time: task.time || '',
+                        notifiedDate: null,
+                        completed: false,
+                        priority: task.priority || 'normal',
+                        recurrence: task.recurrence,
+                        subtasks: freshSubtasks
+                    };
+
+                    tasks.push(nextTask);
+
+                    const parts = nextDate.split('-');
+                    const nextDateFormatted = parts[2] + '.' + parts[1] + '.' + parts[0];
+                    showToast('🔁 Ukończono! Następne zaplanowano na: ' + nextDateFormatted);
+                } else {
+                    showToast('Zadanie ukończone!');
+                }
+            } else {
+                showToast('Zadanie oznaczone jako ukończone!');
+            }
+
+            saveTasksToStorage();
+            renderApp();
+        }
+
+        function toggleTaskComplete(id) {
+            const task = tasks.find(function(t) { return t.id === id; });
+            if (task) {
+                if (!task.completed) {
+                    if (task.subtasks && task.subtasks.length > 0) {
+                        task.subtasks.forEach(function(st) { st.completed = true; });
+                    }
+                    completeTaskWithRecurrence(task);
+                } else {
+                    task.completed = false;
+                    saveTasksToStorage();
+                    renderApp();
+                    showToast('Cofnięto ukończenie zadania');
+                }
+            }
+        }
+
+        function moveTaskToEndOfDay(taskId) {
+            const currentIndex = tasks.findIndex(function(t) { return t.id === taskId; });
+            if (currentIndex === -1) return;
+
+            const task = tasks[currentIndex];
+            const targetDate = task.date || '';
+
+            tasks.splice(currentIndex, 1);
+
+            let lastIndex = -1;
+            for (let i = 0; i < tasks.length; i++) {
+                if ((tasks[i].date || '') === targetDate) {
+                    lastIndex = i;
+                }
+            }
+
+            if (lastIndex !== -1) {
+                tasks.splice(lastIndex + 1, 0, task);
+            } else {
+                tasks.push(task);
+            }
+        }
+
+        // --- USUWANIE ZADAŃ (Z COFNIJ) ---
+        function requestDeleteTask(id) {
+            taskToDeleteId = id;
+            const task = tasks.find(function(t) { return t.id === id; });
+            const textEl = document.getElementById('deleteModalText');
+            if (task) {
+                const preview = task.text.length > 80 ? task.text.slice(0, 80) + '…' : task.text;
+                textEl.innerHTML = 'Czy na pewno chcesz usunąć zadanie:<br><strong>„' + escapeHtml(preview) + '”</strong>?';
+            } else {
+                textEl.innerText = 'Czy na pewno chcesz usunąć to zadanie?';
+            }
+            document.getElementById('deleteModal').classList.add('active');
+        }
+
+        function closeDeleteModal() {
+            taskToDeleteId = null;
+            document.getElementById('deleteModal').classList.remove('active');
+        }
+
+        function confirmDeleteTask() {
+            if (taskToDeleteId) {
+                const snapshot = cloneTasksSnapshot();
+                tasks = tasks.filter(function(t) { return t.id !== taskToDeleteId; });
+                syncRingingTasksState();
+                saveTasksToStorage();
+                renderApp();
+                closeDeleteModal();
+                showToast('🗑️ Zadanie zostało usunięte', function() {
+                    restoreTasksSnapshot(snapshot, '↩️ Przywrócono usunięte zadanie');
+                });
+            }
+        }
+
+        // --- POWIADOMIENIA TOAST (Z CLEAR TIMEOUT I COFNIJ) ---
+        function showToast(message, undoCallback) {
+            const toast = document.getElementById('toastNotification');
+            const msgEl = document.getElementById('toastMessage');
+            const undoBtn = document.getElementById('toastUndoBtn');
+
+            if (toastTimerId) {
+                clearTimeout(toastTimerId);
+                toastTimerId = null;
+            }
+
+            msgEl.innerText = message;
+
+            if (typeof undoCallback === 'function') {
+                toastUndoAction = undoCallback;
+                undoBtn.style.display = 'inline-block';
+            } else {
+                toastUndoAction = null;
+                undoBtn.style.display = 'none';
+            }
+
+            toast.classList.add('show');
+
+            const duration = toastUndoAction ? 5500 : 2800;
+            toastTimerId = setTimeout(function() {
+                toast.classList.remove('show');
+                toastUndoAction = null;
+                toastTimerId = null;
+            }, duration);
+        }
+
+        function executeToastUndo() {
+            if (typeof toastUndoAction === 'function') {
+                const fn = toastUndoAction;
+                toastUndoAction = null;
+                if (toastTimerId) {
+                    clearTimeout(toastTimerId);
+                    toastTimerId = null;
+                }
+                document.getElementById('toastNotification').classList.remove('show');
+                fn();
+            }
+        }
+    </script>
+</body>
+</html>
